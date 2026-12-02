@@ -7,7 +7,7 @@ const errorHandler = (err, req, res, next) => {
     console.log("ERROR STACK:", err.stack);
 
 
-    // Handle known application errors
+    
     if (err.statusCode) {
         return res.status(err.statusCode).json({
             success: false,

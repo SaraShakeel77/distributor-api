@@ -2,7 +2,6 @@
 const customerRepository = require("../repositories/customer.repository");
 const AppError = require("../Errors/AppError");
 
-// Handle PostgreSQL duplicate email error
 const handleDatabaseError = (error) => {
     if (error.code === "23505") {
         throw new AppError(
@@ -15,7 +14,6 @@ const handleDatabaseError = (error) => {
     throw error;
 };
 
-// Create Customer
 const createCustomer = async (customerData) => {
     const customer = {
         ...customerData,
@@ -29,12 +27,11 @@ const createCustomer = async (customerData) => {
     }
 };
 
-// Get All Customers
 const getAllCustomers = async () => {
     return await customerRepository.findAll();
 };
 
-// Get Customer By ID
+
 const getCustomerById = async (id) => {
     const customer = await customerRepository.findById(id);
 
@@ -49,7 +46,7 @@ const getCustomerById = async (id) => {
     return customer;
 };
 
-// Update Customer
+
 const updateCustomer = async (id, updatedData) => {
     const existingCustomer = await customerRepository.findById(id);
 
@@ -76,7 +73,7 @@ const updateCustomer = async (id, updatedData) => {
     }
 };
 
-// Delete Customer
+
 const deleteCustomer = async (id) => {
     const existingCustomer = await customerRepository.findById(id);
 

@@ -93,3 +93,63 @@ CREATE INDEX IF NOT EXISTS inventory_warehouse_idx
 ON inventory(warehouse);
 
 
+
+
+
+CREATE TABLE IF NOT EXISTS orders (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    customer_id UUID NOT NULL
+    REFERENCES customers(id),
+
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING'
+    CHECK (status IN (
+        'PENDING',
+        'CONFIRMED',
+        'SHIPPED',
+        'DELIVERED',
+        'CANCELLED'
+    )),
+
+    total_amount NUMERIC(14, 2) NOT NULL
+    CHECK (total_amount >= 0),
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+
+CREATE TABLE IF NOT EXISTS order_items (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    order_id UUID NOT NULL
+    REFERENCES orders(id) ON DELETE CASCADE,
+
+    product_id UUID NOT NULL
+    REFERENCES products(id),
+
+    quantity INTEGER NOT NULL
+    CHECK (quantity > 0),
+
+    unit_price NUMERIC(12, 2) NOT NULL
+    CHECK (unit_price >= 0),
+
+    total_price NUMERIC(14, 2) NOT NULL
+    CHECK (total_price >= 0)
+);
+
+
+CREATE INDEX IF NOT EXISTS orders_customer_id_idx
+ON orders(customer_id);
+
+CREATE INDEX IF NOT EXISTS orders_status_idx
+ON orders(status);
+
+CREATE INDEX IF NOT EXISTS order_items_order_id_idx
+ON order_items(order_id);
+
+CREATE INDEX IF NOT EXISTS order_items_product_id_idx
+ON order_items(product_id);
+
+
+
