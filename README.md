@@ -445,6 +445,30 @@ Status: Authentication, authorization and the major security tests completed.
 
 ---
 
+
+# Task 7 – Transactional Inventory Reservation
+
+## Implementation
+- Added a reusable transaction helper (BEGIN, COMMIT, ROLLBACK).
+- Used `SELECT ... FOR UPDATE` to lock inventory rows.
+- Implemented stock deduction across multiple warehouses.
+- Ensured order creation and inventory updates succeed or fail together.
+
+## Bug Log & Testing
+
+1. Multi-Warehouse Stock
+- Issue: Stock was available across multiple warehouses.
+- Fix: Locked inventory rows and deducted stock across warehouses.
+- Test: Ordered 7 units with Lahore stock 6 and Karachi stock 4.
+- Result: Lahore = 0, Karachi = 3.
+
+2. Transaction Safety
+- Issue: Failed operations could leave partial changes.
+- Fix: Added rollback and ensured database client release.
+- Lesson: Transactions maintain database consistency.
+
+Status: Transaction helper, row locking, and multi-warehouse stock deduction implemented and tested.
+
 # Research Notes
 
 - Middleware: Runs during the request-response cycle.
@@ -477,3 +501,4 @@ Status: Authentication, authorization and the major security tests completed.
 | Task 3 – PostgreSQL Persistence | Completed |
 | Task 4 – Inventory & API Improvements | Completed |
 | Task 5 – Authentication & Authorization | Completed |
+| Task 7 – Transactional Inventory Reservation | Completed |

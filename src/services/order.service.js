@@ -1,20 +1,20 @@
 
 const pool = require("../config/db");
+const withTransaction = require("../utils/transaction");
+
 const orderRepository = require("../repositories/order.repository");
 const inventoryRepository = require("../repositories/inventory.repository");
 
+
+// CREATE ORDER
 const createOrder = async (customerId, items) => {
 
-    
-
-    // Validate order items
     if (!Array.isArray(items) || items.length === 0) {
         const error = new Error("Order must contain at least one item");
         error.statusCode = 400;
         throw error;
     }
 
-    // Validate quantity
     for (const item of items) {
         if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
             const error = new Error("Quantity must be a positive whole number");
@@ -23,11 +23,7 @@ const createOrder = async (customerId, items) => {
         }
     }
 
-    
-    const client = await pool.connect();
-
-    try {
-        await client.query("BEGIN");
+    return withTransaction(async (client) => {
 
         // 1. Verify customer
         const customer = await orderRepository.getCustomerById(
@@ -41,7 +37,7 @@ const createOrder = async (customerId, items) => {
             throw error;
         }
 
-        // 2. Aggregate duplicate product quantities
+        // 2. Combine duplicate product quantities
         const stockRequirements = new Map();
 
         for (const item of items) {
@@ -54,11 +50,12 @@ const createOrder = async (customerId, items) => {
             );
         }
 
-        // 3. Validate products and calculate prices
         let totalAmount = 0;
         const orderItems = [];
 
+        // 3. Validate products and calculate prices
         for (const item of items) {
+
             const product = await orderRepository.getProductById(
                 client,
                 item.productId
@@ -89,8 +86,9 @@ const createOrder = async (customerId, items) => {
             });
         }
 
-        // 4. Check and deduct stock
+        // 4. Reserve inventory
         for (const [productId, quantity] of stockRequirements) {
+
             const stockDeducted =
                 await inventoryRepository.deductStock(
                     client,
@@ -112,6 +110,7 @@ const createOrder = async (customerId, items) => {
             totalAmount
         );
 
+        throw new Error("TEST_ROLLBACK");
         // 6. Create order items
         for (const item of orderItems) {
             await orderRepository.createOrderItem(
@@ -124,25 +123,18 @@ const createOrder = async (customerId, items) => {
             );
         }
 
-        // 7. Commit transaction
-        await client.query("COMMIT");
-
+        // 7. Return result
+        // withTransaction will automatically COMMIT
         return {
             ...order,
             items: orderItems
         };
 
-    } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-
-    } finally {
-        client.release();
-    }
+    });
 };
 
 
-// Get all orders
+// GET ORDERS
 const getOrders = async (user) => {
     const client = await pool.connect();
 
@@ -161,7 +153,8 @@ const getOrders = async (user) => {
     }
 };
 
-// Get a single order with its items
+
+// GET ORDER BY ID
 const getOrderById = async (orderId, user) => {
     const client = await pool.connect();
 
@@ -177,7 +170,6 @@ const getOrderById = async (orderId, user) => {
             throw error;
         }
 
-        // Distributor can only access their own orders
         if (
             user.role !== "ADMIN" &&
             String(order.customer_id) !== String(user.customerId)
@@ -193,7 +185,9 @@ const getOrderById = async (orderId, user) => {
         client.release();
     }
 };
-// Allowed order status transitions
+
+
+// ALLOWED ORDER STATUS TRANSITIONS
 const allowedTransitions = {
     PENDING: ["CONFIRMED", "CANCELLED"],
     CONFIRMED: ["SHIPPED", "CANCELLED"],
@@ -202,17 +196,16 @@ const allowedTransitions = {
     CANCELLED: []
 };
 
-// Update order status
+
+// UPDATE ORDER STATUS
 const updateOrderStatus = async (orderId, newStatus, user) => {
 
-    // Only ADMIN can update order status
     if (user.role !== "ADMIN") {
         const error = new Error("Only admin can update order status");
         error.statusCode = 403;
         throw error;
     }
 
-    // Validate new status
     if (!Object.keys(allowedTransitions).includes(newStatus)) {
         const error = new Error("Invalid order status");
         error.statusCode = 400;
@@ -224,7 +217,6 @@ const updateOrderStatus = async (orderId, newStatus, user) => {
     try {
         await client.query("BEGIN");
 
-        // 1. Get current order status and lock row
         const order = await orderRepository.getOrderStatusForUpdate(
             client,
             orderId
@@ -236,7 +228,6 @@ const updateOrderStatus = async (orderId, newStatus, user) => {
             throw error;
         }
 
-        // 2. Check if transition is allowed
         const allowedStatuses = allowedTransitions[order.status];
 
         if (!allowedStatuses.includes(newStatus)) {
@@ -247,14 +238,12 @@ const updateOrderStatus = async (orderId, newStatus, user) => {
             throw error;
         }
 
-        // 3. Update order status
         const updatedOrder = await orderRepository.updateOrderStatus(
             client,
             orderId,
             newStatus
         );
 
-        // 4. Commit transaction
         await client.query("COMMIT");
 
         return updatedOrder;
@@ -273,6 +262,5 @@ module.exports = {
     createOrder,
     getOrders,
     getOrderById,
-    updateOrderStatus,
-    
+    updateOrderStatus
 };

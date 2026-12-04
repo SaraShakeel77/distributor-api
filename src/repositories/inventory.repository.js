@@ -10,9 +10,9 @@ const getAvailableStock = async (client, productId) => {
     );
 
     return result.rows.reduce(
-        (total, row) => total + row.available_quantity,
-        0
-    );
+    (total, row) => total + Number(row.available_quantity),
+    0
+);
 };
 
 const deductStock = async (client, productId, quantity) => {
