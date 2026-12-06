@@ -9,7 +9,7 @@
     "worker": "node src/workers/orderWorker.js",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "node --test",
+    "test": "node --env-file=.env.test --test",
     "db:reset": "node scripts/db-reset.js",
     "seed:admin": "node scripts/seedAdmin.js"
   },
@@ -31,7 +31,9 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "eslint": "10.15.0",
+    "jest": "^30.5.2",
     "nodemon": "3.1.11",
-    "prettier": "3.10.1"
+    "prettier": "3.10.1",
+    "supertest": "^7.3.2"
   }
 }

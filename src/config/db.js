@@ -1,6 +1,13 @@
 
 const { Pool } = require("pg");
-
+if (
+    process.env.NODE_ENV === "test" &&
+    process.env.DB_NAME !== "distributor_test_db"
+) {
+    throw new Error(
+        "Tests must use distributor_test_db. Check .env.test configuration."
+    );
+}
 const pool = new Pool({
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT),
@@ -20,5 +27,6 @@ pool.on("connect", () => {
 pool.on("error", (error) => {
     console.error("Unexpected PostgreSQL pool error:", error.message);
 });
+
 
 module.exports = pool;
