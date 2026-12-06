@@ -13,14 +13,14 @@ const erpClient = axios.create({
 const sleep = (ms) =>
     new Promise((resolve) => setTimeout(resolve, ms));
 
-const getWithRetry = async (endpoint) => {
+const requestWithRetry = async (request) => {
     const maxRetries = 3;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
             console.log(`ERP request attempt: ${attempt + 1}`);
 
-            return await erpClient.get(endpoint);
+            return await request();
 
         } catch (error) {
             const status = error.response?.status;
@@ -31,8 +31,11 @@ const getWithRetry = async (endpoint) => {
             const shouldRetry = isServerError || isNetworkError;
 
             if (!shouldRetry || attempt === maxRetries) {
-                if (error.code === "ECONNABORTED" ||
-                    error.code === "ETIMEDOUT") {
+
+                if (
+                    error.code === "ECONNABORTED" ||
+                    error.code === "ETIMEDOUT"
+                ) {
                     throw new AppError(
                         "External ERP request timed out",
                         502,
@@ -64,7 +67,16 @@ const getWithRetry = async (endpoint) => {
     }
 };
 
+const getWithRetry = async (endpoint) => {
+    return requestWithRetry(() => erpClient.get(endpoint));
+};
+
+const postWithRetry = async (endpoint, data) => {
+    return requestWithRetry(() => erpClient.post(endpoint, data));
+};
+
 module.exports = {
     erpClient,
     getWithRetry,
+    postWithRetry,
 };

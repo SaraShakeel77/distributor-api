@@ -6,9 +6,8 @@ const errorHandler = (err, req, res, next) => {
     console.log("ERROR CODE:", err.code);
     console.log("ERROR STACK:", err.stack);
 
-
-    
-    if (err.isOperational && err.statusCode)  {
+    // Handle application errors (400, 401, 403, 404, 409 etc.)
+    if (err.statusCode && err.statusCode < 500) {
         return res.status(err.statusCode).json({
             success: false,
             message: err.message,

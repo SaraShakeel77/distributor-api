@@ -4,9 +4,11 @@ const withTransaction = require("../utils/transaction");
 
 const orderRepository = require("../repositories/order.repository");
 const inventoryRepository = require("../repositories/inventory.repository");
+const orderQueue = require("../queues/orderQueue");
 
 
 // CREATE ORDER
+
 const createOrder = async (customerId, items) => {
 
     if (!Array.isArray(items) || items.length === 0) {
@@ -23,9 +25,9 @@ const createOrder = async (customerId, items) => {
         }
     }
 
-    return withTransaction(async (client) => {
+    // Step 1: Create order inside database transaction
+    const order = await withTransaction(async (client) => {
 
-        // 1. Verify customer
         const customer = await orderRepository.getCustomerById(
             client,
             customerId
@@ -37,7 +39,6 @@ const createOrder = async (customerId, items) => {
             throw error;
         }
 
-        // 2. Combine duplicate product quantities
         const stockRequirements = new Map();
 
         for (const item of items) {
@@ -53,7 +54,7 @@ const createOrder = async (customerId, items) => {
         let totalAmount = 0;
         const orderItems = [];
 
-        // 3. Validate products and calculate prices
+        // Validate products and calculate prices
         for (const item of items) {
 
             const product = await orderRepository.getProductById(
@@ -86,7 +87,7 @@ const createOrder = async (customerId, items) => {
             });
         }
 
-        // 4. Reserve inventory
+        // Deduct inventory
         for (const [productId, quantity] of stockRequirements) {
 
             const stockDeducted =
@@ -103,19 +104,18 @@ const createOrder = async (customerId, items) => {
             }
         }
 
-        // 5. Create order
-        const order = await orderRepository.createOrder(
+        // Create order
+        const newOrder = await orderRepository.createOrder(
             client,
             customerId,
             totalAmount
         );
 
-        throw new Error("TEST_ROLLBACK");
-        // 6. Create order items
+        // Create order items
         for (const item of orderItems) {
             await orderRepository.createOrderItem(
                 client,
-                order.id,
+                newOrder.id,
                 item.product_id,
                 item.quantity,
                 item.unit_price,
@@ -123,18 +123,35 @@ const createOrder = async (customerId, items) => {
             );
         }
 
-        // 7. Return result
-        // withTransaction will automatically COMMIT
         return {
-            ...order,
+            ...newOrder,
             items: orderItems
         };
 
-    });
+    }); // Transaction commits here
+
+    // Step 2: Add background job after successful commit
+    await orderQueue.add(
+        "process-order",
+        {
+            orderId: order.id
+        },
+        {
+            jobId: String(order.id),
+            attempts: 3,
+            backoff: {
+                type: "exponential",
+                delay: 1000
+            }
+        }
+    );
+
+    // Step 3: Return order response
+    return order;
 };
 
 
-// GET ORDERS
+
 const getOrders = async (user) => {
     const client = await pool.connect();
 
@@ -154,7 +171,7 @@ const getOrders = async (user) => {
 };
 
 
-// GET ORDER BY ID
+
 const getOrderById = async (orderId, user) => {
     const client = await pool.connect();
 
@@ -187,7 +204,7 @@ const getOrderById = async (orderId, user) => {
 };
 
 
-// ALLOWED ORDER STATUS TRANSITIONS
+
 const allowedTransitions = {
     PENDING: ["CONFIRMED", "CANCELLED"],
     CONFIRMED: ["SHIPPED", "CANCELLED"],
@@ -197,7 +214,7 @@ const allowedTransitions = {
 };
 
 
-// UPDATE ORDER STATUS
+
 const updateOrderStatus = async (orderId, newStatus, user) => {
 
     if (user.role !== "ADMIN") {
