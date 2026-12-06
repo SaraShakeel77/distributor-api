@@ -153,3 +153,19 @@ ON order_items(product_id);
 
 
 
+CREATE TABLE IF NOT EXISTS sync_runs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    type VARCHAR(20) NOT NULL
+    CHECK (type IN ('PRODUCTS', 'INVENTORY')),
+
+    status VARCHAR(20) NOT NULL
+    CHECK (status IN ('SUCCESS', 'PARTIAL', 'FAILED')),
+
+    fetched INTEGER NOT NULL DEFAULT 0,
+    saved INTEGER NOT NULL DEFAULT 0,
+    skipped INTEGER NOT NULL DEFAULT 0,
+
+    started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at TIMESTAMPTZ
+);

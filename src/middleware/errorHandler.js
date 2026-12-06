@@ -8,7 +8,7 @@ const errorHandler = (err, req, res, next) => {
 
 
     
-    if (err.statusCode) {
+    if (err.isOperational && err.statusCode)  {
         return res.status(err.statusCode).json({
             success: false,
             message: err.message,

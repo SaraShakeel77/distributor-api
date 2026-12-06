@@ -28,12 +28,12 @@ npm run dev
 
 ## Implementation
 
-- Set up the Express application and project structure.
+- Set up Express application and project structure.
 - Separated `app.js` and `server.js`.
 - Configured dotenv and request logging.
-- Implemented 404 and centralized error handling.
-- Created a custom AppError class.
-- Configured development and formatting scripts.
+- Added 404 and centralized error handling.
+- Created custom AppError class.
+- Configured development scripts.
 
 ## API Endpoint
 
@@ -55,14 +55,14 @@ Response:
 1. Error Handler Position
 
 - Symptom: Route errors were not caught.
-- Cause: Error handler was registered before routes.
+- Cause: Error handler registered before routes.
 - Fix: Moved it below routes.
 - Lesson: Middleware order matters.
 
 2. Missing .env
 
 - Symptom: Server used a default port.
-- Cause: Missing PORT variable was not checked.
+- Cause: Missing PORT validation.
 - Fix: Added startup validation.
 - Lesson: Validate required environment variables.
 
@@ -70,7 +70,7 @@ Response:
 
 - Symptom: Async route errors needed verification.
 - Cause: Express 5 handles rejected promises automatically.
-- Fix: Verified errors reached the central handler.
+- Fix: Verified centralized error handling.
 - Lesson: Understand framework behavior before adding unnecessary code.
 
 ---
@@ -79,12 +79,11 @@ Response:
 
 ## Implementation
 
-Implemented Customer CRUD operations using a layered architecture.
-
-- Routes, controllers, services and repositories.
-- Zod request validation.
-- Duplicate email prevention.
-- Centralized error handling.
+- Implemented Customer CRUD using layered architecture.
+- Added routes, controllers, services and repositories.
+- Added Zod validation.
+- Prevented duplicate emails.
+- Implemented centralized error handling.
 
 ## API Endpoints
 
@@ -103,37 +102,37 @@ Base URL: `http://localhost:5000/api/customers`
 - Name and company are required.
 - Email must be valid.
 - Phone is optional.
-- Status must match an allowed enum value.
+- Status must match an allowed enum.
 
 ## Bug Log & Security Testing
 
 1. Invalid Customer Data
 
-- Symptom: Invalid names, empty bodies, and malformed JSON caused unexpected errors.
-- Cause: Missing or incomplete request validation.
+- Symptom: Invalid input caused unexpected errors.
+- Cause: Missing request validation.
 - Fix: Added Zod validation and JSON error handling.
 - Lesson: Validate input before processing.
 
 2. Duplicate Emails
 
-- Symptom: `A@x.com` and `a@x.com` could be treated differently.
-- Cause: Case-sensitive email comparison.
-- Fix: Normalize emails to lowercase; return `409 Conflict` for duplicates.
+- Symptom: Emails with different casing could be treated differently.
+- Cause: Case-sensitive comparison.
+- Fix: Normalized emails and returned `409 Conflict`.
 - Lesson: Normalize data before uniqueness checks.
 
 3. Deleted Customer Retrieval
 
 - Symptom: Deleted customers could remain accessible.
-- Cause: Incomplete deletion or not-found handling.
-- Fix: Implemented repository deletion and missing-record handling.
+- Cause: Incomplete deletion handling.
+- Fix: Implemented repository deletion and not-found handling.
 - Lesson: Deleted records should not be retrievable.
 
 4. Mass Assignment Vulnerability
 
-- Symptom: Extra fields such as `"role": "ADMIN"` could modify unauthorized properties.
-- Cause: Unrestricted assignment of request data.
-- Fix: Restricted updates to permitted customer fields.
-- Lesson: Never trust client-provided fields for sensitive properties.
+- Symptom: Unauthorized fields such as role could be modified.
+- Cause: Unrestricted request data assignment.
+- Fix: Restricted updates to permitted fields.
+- Lesson: Never trust client-provided sensitive properties.
 
 ## Testing
 
@@ -141,11 +140,11 @@ Tested using Thunder Client:
 
 - CRUD operations.
 - Invalid input and malformed JSON.
-- Duplicate email addresses.
+- Duplicate emails.
 - Deleted customer retrieval.
 - Unauthorized update fields.
 
-Status: Customer API implementation and testing completed.
+Status: Completed.
 
 ---
 
@@ -153,63 +152,60 @@ Status: Customer API implementation and testing completed.
 
 ## Implementation
 
-- Integrated PostgreSQL using the `pg` package and connection pooling.
-- Configured database connection through environment variables.
-- Created the customers table.
-- Replaced in-memory storage with persistent database operations.
+- Integrated PostgreSQL using `pg` and connection pooling.
+- Configured database environment variables.
+- Created customers table.
+- Replaced in-memory storage with database operations.
 - Implemented parameterized SQL queries.
-- Updated repository methods for CRUD operations.
-- Added database connection error handling.
+- Added database error handling.
 
 ## Bug Log & Testing
 
 1. Database Connection Failure
 
-- Symptom: API requests failed when the database was unavailable.
-- Cause: Database connection was interrupted.
-- Fix: Verified connection failure handling and returned a clean error response.
+- Symptom: Requests failed when database was unavailable.
+- Cause: Database connection interruption.
+- Fix: Added clean database error handling.
 - Lesson: Handle database failures gracefully.
 
 2. SQL Injection
 
-- Symptom: SQL injection input could potentially affect database queries.
+- Symptom: Unsafe input could affect SQL queries.
 - Cause: Unsafe query construction.
-- Fix: Used parameterized queries to store input as plain text.
-- Lesson: Never concatenate user input into SQL queries.
+- Fix: Used parameterized queries.
+- Lesson: Never concatenate user input into SQL.
 
 3. Concurrent Duplicate Emails
 
-- Symptom: Simultaneous requests attempted to create customers with the same email.
-- Cause: Application-level duplicate checks alone cannot prevent race conditions.
-- Fix: Verified duplicate protection through the database unique constraint and error handling.
-- Lesson: Enforce data integrity at the database level.
+- Symptom: Simultaneous requests attempted duplicate customer creation.
+- Cause: Application checks alone cannot prevent race conditions.
+- Fix: Used database unique constraints and error handling.
+- Lesson: Enforce data integrity at database level.
 
 4. Missing Await
 
-- Symptom: Endpoint returned an error when fetching customers.
-- Cause: Repository query Promise was not awaited.
-- Fix: Restored `await` before `pool.query()`.
-- Lesson: Await asynchronous database operations before accessing their results.
+- Symptom: Customer retrieval returned an error.
+- Cause: Repository Promise was not awaited.
+- Fix: Added `await` before `pool.query()`.
+- Lesson: Await asynchronous database operations.
 
 5. Response Field Mapping
 
-- Symptom: Database field names could appear as `created_at` and `updated_at` in API responses.
-- Cause: Database and API naming conventions differ.
-- Fix: Mapped snake_case database fields to camelCase API fields.
-- Lesson: Keep API responses consistent and readable.
+- Symptom: Database fields appeared in snake_case.
+- Cause: Different database and API naming conventions.
+- Fix: Mapped fields to camelCase.
+- Lesson: Keep API responses consistent.
 
 ## Testing
-
-Verified using Thunder Client:
 
 - Database connection and CRUD operations.
 - Database failure handling.
 - SQL injection protection.
 - Concurrent duplicate email requests.
-- Asynchronous repository operations.
+- Repository operations.
 - Response field naming.
 
-Status: PostgreSQL integration and bug testing completed.
+Status: Completed.
 
 ---
 
@@ -218,8 +214,8 @@ Status: PostgreSQL integration and bug testing completed.
 ## Implementation
 
 - Updated schema.sql and seed.sql.
-- Implemented warehouse-level inventory endpoint.
-- Added pagination and category filtering.
+- Added warehouse-level inventory endpoint.
+- Implemented pagination and category filtering.
 - Improved validation and error handling.
 - Standardized price formatting.
 
@@ -243,7 +239,7 @@ Status: PostgreSQL integration and bug testing completed.
 
 - Symptom: No matching products.
 - Cause: Category does not exist.
-- Fix: Return an empty list (200 OK).
+- Fix: Returned an empty list (200 OK).
 - Lesson: Empty results are not errors.
 
 3. Invalid Inventory Product ID
@@ -258,13 +254,13 @@ Status: PostgreSQL integration and bug testing completed.
 - Symptom: Different price formats.
 - Cause: Inconsistent response formatting.
 - Fix: Standardized price formatting.
-- Lesson: Keep API responses consistent.
+- Lesson: Keep responses consistent.
 
 5. Empty Category Filter
 
 - Symptom: Empty category caused unexpected filtering.
 - Cause: Missing empty-value handling.
-- Fix: Normalize empty values and skip filtering.
+- Fix: Normalized empty values.
 - Lesson: Handle optional parameters.
 
 ## Testing
@@ -277,218 +273,274 @@ Status: PostgreSQL integration and bug testing completed.
 
 Status: Completed.
 
-## Research Notes
-
-- Pagination: Divides records into pages.
-- Filtering: Retrieves matching records.
-- Foreign Key: Maintains table relationships.
-- Referential Integrity: Prevents invalid references.
-- Price Formatting: Ensures consistent API responses.
-
 ---
 
 # Task 5 – Authentication & Authorization
 
 ## Implementation
 
-Implemented JWT-based authentication and role-based authorization to secure the API.
-
-- Created a users table to store user accounts.
-- Added user registration and login functionality.
-- Used bcrypt to hash passwords before storing them in PostgreSQL.
-- Verified passwords during login using bcrypt comparison.
-- Implemented JWT access token generation.
-- Added authentication middleware to verify incoming tokens.
-- Added role-based authorization middleware.
-- Restricted protected routes according to user roles.
-- Prevented users from assigning themselves privileged roles during registration.
-- Kept passwords and password hashes out of API responses.
+- Created users table.
+- Implemented registration and login.
+- Used bcrypt for password hashing.
+- Added JWT token generation and verification.
+- Implemented authentication and role-based authorization middleware.
+- Restricted protected routes by user role.
+- Prevented self-registration as ADMIN.
+- Excluded passwords and hashes from API responses.
 
 ## API Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/auth/register` | Register a new user |
-| POST | `/api/auth/login` | Authenticate user and generate JWT |
+| POST | `/api/auth/register` | Register user |
+| POST | `/api/auth/login` | Login and generate JWT |
 
 ## Users Table
 
-The users table stores information about people who can access the system.
-
 | Field | Description |
 |---|---|
-| id | Unique user identifier |
-| email | User's login email |
+| id | Unique user ID |
+| email | Login email |
 | password_hash | Hashed password |
-| role | User's assigned role |
+| role | Assigned user role |
 | customer_id | Optional customer association |
-| created_at | Account creation timestamp |
-| updated_at | Last update timestamp |
+| created_at | Account creation time |
+| updated_at | Last update time |
 
 ## JWT Token Flow
 
-1. User Registration
+1. Registration
+- User submits email and password.
+- Password is hashed using bcrypt.
+- Default DISTRIBUTOR role is assigned.
 
-- A user registers with an email and password.
-- The password is hashed using bcrypt.
-- The hashed password is stored in the users table.
-- The server assigns the default DISTRIBUTOR role.
-- Users cannot become ADMIN by sending a role field in the registration request.
-
-2. User Login
-
-- The user submits their email and password.
-- The server searches for the user by email.
-- bcrypt compares the submitted password with the stored password hash.
-- If the credentials are valid, the server generates a JWT access token.
+2. Login
+- Server verifies credentials.
+- bcrypt compares password hashes.
+- JWT access token is generated.
 
 3. Token Generation
 
-The JWT contains the following information:
+JWT contains:
 
-- `userId`: Unique ID of the user.
-- `role`: Assigned user role.
-- `iat`: Time when the token was issued.
-- `exp`: Token expiration time.
+- `userId`
+- `role`
+- `iat`
+- `exp`
 
-The token is signed using the JWT secret stored in environment variables.
+Token is signed using the JWT secret.
 
-4. Accessing Protected Routes
+4. Protected Routes
 
-The client sends the token in the Authorization header:
+Client sends:
 
 ```http
 Authorization: Bearer <access_token>
 ```
 
-The authentication middleware:
-
-- Extracts the token from the Authorization header.
-- Verifies the token signature.
-- Checks whether the token has expired.
-- Attaches the decoded user information to the request.
-- Allows the request to continue if authentication succeeds.
+Authentication middleware verifies the token and attaches user information to the request.
 
 5. Role-Based Authorization
 
-After authentication, the authorization middleware checks the user's role.
-
 - ADMIN: Can access admin-protected routes.
 - DISTRIBUTOR: Cannot access admin-only routes.
-
-If a distributor attempts to access an admin-only endpoint, the server responds with `403 Forbidden`.
+- Unauthorized role returns `403 Forbidden`.
 
 ## Bug Log & Security Testing
 
-1. Unauthorized Access to Admin Routes
+1. Unauthorized Admin Access
 
-- Symptom: A distributor could potentially access routes reserved for administrators.
-- Cause: Authentication alone does not check whether a user has permission to access a route.
-- Fix: Implemented role-based authorization middleware to restrict admin-only endpoints.
-- Testing: Logged in as a distributor and attempted to access an admin-only customer route.
-- Result: Server returned `403 Forbidden`.
-- Lesson: Authentication verifies identity, while authorization controls permissions.
+- Symptom: Distributors could attempt admin-only routes.
+- Cause: Authentication alone does not verify permissions.
+- Fix: Added role-based authorization.
+- Testing: Accessed admin route as distributor.
+- Result: Returned `403 Forbidden`.
+- Lesson: Authentication verifies identity; authorization controls permissions.
 
 2. Self-Registration as ADMIN
 
-- Symptom: A user could attempt to register with `"role": "ADMIN"` in the request body.
-- Cause: Trusting client-provided roles could allow privilege escalation.
-- Fix: The server assigns the default `DISTRIBUTOR` role instead of accepting the role from the registration request.
-- Testing: Registered a user with `"role": "ADMIN"` in the request body.
-- Result: The account was created with the `DISTRIBUTOR` role.
-- Lesson: Sensitive permissions must be controlled by the server, not the client.
+- Symptom: User could submit an ADMIN role.
+- Cause: Trusting client-provided roles.
+- Fix: Server assigns DISTRIBUTOR by default.
+- Testing: Registered with `"role": "ADMIN"`.
+- Result: Account received DISTRIBUTOR role.
+- Lesson: Sensitive permissions must be server-controlled.
 
-3. Password and Password Hash Exposure
+3. Password Exposure
 
-- Symptom: Passwords or password hashes could accidentally appear in API responses or application logs.
-- Cause: Returning complete user records or logging sensitive information can expose credentials.
-- Fix: Checked registration and login responses to ensure password-related fields were not returned. Also inspected application logging statements for sensitive information.
-- Testing: Checked registration responses, login responses and server logs.
-- Result: Password and password hash were not visible in the inspected responses or logs.
-- Lesson: Never expose passwords or password hashes through API responses or logs.
+- Symptom: Passwords or hashes could appear in responses or logs.
+- Cause: Returning complete user records.
+- Fix: Excluded password-related fields.
+- Testing: Checked responses and logs.
+- Result: Passwords and hashes were not exposed.
+- Lesson: Never expose credentials.
 
-4. User Enumeration Through Login Errors
+4. User Enumeration
 
-- Symptom: Different login errors could reveal whether an email address exists in the system.
-- Cause: Returning different error messages for unknown emails and incorrect passwords.
-- Fix: Used the same `401 Unauthorized` response and error message for both cases.
-- Testing:
-  - Existing email with an incorrect password.
-  - Unknown email with an incorrect password.
-- Result: Both requests returned `401 Unauthorized` with `Invalid email or password`.
-- Lesson: Generic login errors help prevent attackers from identifying registered users.
+- Symptom: Login errors could reveal existing emails.
+- Cause: Different error messages for invalid credentials.
+- Fix: Used a generic `401 Unauthorized` response.
+- Testing: Compared unknown email and incorrect password.
+- Result: Both returned `Invalid email or password`.
+- Lesson: Use generic login errors.
 
-5. JWT Token Expiration
+5. JWT Expiration
 
-- Symptom: Protected API requests returned `401 Unauthorized` because the token expired before the request was made.
-- Cause: The initial JWT expiration was configured to only five seconds.
-- Fix: Increased the token validity to fifteen minutes.
-- Testing: Generated a new token and immediately accessed a protected admin-only route as a distributor.
-- Result: The token was accepted, but the distributor received `403 Forbidden` when accessing the admin-only route.
-- Lesson: Token expiration should balance security and usability.
+- Symptom: Token expired too quickly.
+- Cause: Initial expiration was five seconds.
+- Fix: Increased validity to fifteen minutes.
+- Testing: Generated a new token and accessed protected routes.
+- Result: Valid token accepted; distributor received `403` on admin route.
+- Lesson: Balance token security and usability.
 
-## Authentication and Authorization Testing
+## Testing
 
-Tested using Thunder Client:
+- Registration and login.
+- bcrypt password verification.
+- JWT generation and validation.
+- Protected routes.
+- Role-based access.
+- ADMIN self-registration prevention.
+- Password exposure checks.
+- User enumeration protection.
+- Expired token handling.
 
-- User registration and login.
-- Password verification using bcrypt.
-- JWT token generation and validation.
-- Accessing protected routes with a valid token.
-- Accessing admin-only routes as a distributor.
-- Attempting to register with an ADMIN role.
-- Checking API responses for password exposure.
-- Comparing wrong-password and unknown-email login errors.
-- Testing expired JWT tokens.
-
-Status: Authentication, authorization and the major security tests completed.
+Status: Completed.
 
 ---
-
 
 # Task 7 – Transactional Inventory Reservation
 
 ## Implementation
-- Added a reusable transaction helper (BEGIN, COMMIT, ROLLBACK).
-- Used `SELECT ... FOR UPDATE` to lock inventory rows.
-- Implemented stock deduction across multiple warehouses.
+
+- Added reusable transaction helper (BEGIN, COMMIT, ROLLBACK).
+- Used `SELECT ... FOR UPDATE` for inventory locking.
+- Implemented multi-warehouse stock deduction.
 - Ensured order creation and inventory updates succeed or fail together.
 
 ## Bug Log & Testing
 
 1. Multi-Warehouse Stock
+
 - Issue: Stock was available across multiple warehouses.
 - Fix: Locked inventory rows and deducted stock across warehouses.
 - Test: Ordered 7 units with Lahore stock 6 and Karachi stock 4.
 - Result: Lahore = 0, Karachi = 3.
 
 2. Transaction Safety
+
 - Issue: Failed operations could leave partial changes.
 - Fix: Added rollback and ensured database client release.
 - Lesson: Transactions maintain database consistency.
 
-Status: Transaction helper, row locking, and multi-warehouse stock deduction implemented and tested.
+Status: Transaction helper, row locking and multi-warehouse stock deduction implemented and tested.
+
+---
+
+# Task 8 – External ERP Integration
+
+## Implementation
+
+- Created separate Mock ERP Express app in `/mock-erp`.
+- Integrated external product and inventory APIs.
+- Added 5-second timeout and 3 retries for network errors and 5xx.
+- Implemented Zod validation and ERP field mapping.
+- Added product and inventory upserts.
+- Preserved `reserved_quantity` during inventory sync.
+- Added ADMIN-only endpoints and ERP-specific 502 handling.
+- Implemented `sync_runs` logging.
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/external/products` | Fetch ERP products |
+| GET | `/external/inventory` | Fetch ERP inventory |
+| POST | `/api/sync/products` | Sync products |
+| POST | `/api/sync/inventory` | Sync inventory |
+
+## Bug Log & Testing
+
+1. ERP Failures and Retries
+
+- Symptom: ERP requests failed or took too long.
+- Cause: External service errors and slow responses.
+- Fix: Added timeout and retry with backoff.
+- Testing: Triggered `?fail=500`, tested 4xx and 10-second delay.
+- Result: 3 retries, no retry on 4xx and 5-second timeout verified.
+- Lesson: Retry temporary failures only.
+
+2. Invalid ERP Records
+
+- Symptom: Invalid records could interrupt synchronization.
+- Cause: Invalid external data.
+- Fix: Added per-record Zod validation.
+- Testing: Included invalid product price.
+- Result: 4 fetched, 3 saved, 1 skipped; PARTIAL status.
+- Lesson: Validate external data before saving.
+
+3. Duplicate Records
+
+- Symptom: Repeated sync could create duplicates.
+- Cause: Insert-only database operations.
+- Fix: Implemented PostgreSQL upserts.
+- Testing: Ran product and inventory sync twice.
+- Result: No duplicate records; counts remained consistent.
+- Lesson: Upserts make repeated sync safe.
+
+4. Reserved Quantity Reset
+
+- Symptom: Inventory sync could overwrite reserved stock.
+- Cause: Updating locally managed reserved quantities.
+- Fix: Excluded `reserved_quantity` from inventory updates.
+- Testing: Verified repository upsert query.
+- Result: Existing reserved quantities are preserved.
+- Lesson: Protect locally managed data.
+
+5. ERP Error Handling and Sync Logging
+
+- Symptom: ERP failures could be reported as database errors.
+- Cause: Missing ERP-specific error handling and sync tracking.
+- Fix: Added 502 handling and `sync_runs` logging.
+- Testing: Triggered ERP failures and checked database logs.
+- Result: SUCCESS, PARTIAL and FAILED statuses verified.
+- Lesson: Handle external failures separately and log every sync.
+
+## Testing
+
+- Product and inventory synchronization.
+- Invalid record handling.
+- Retry and timeout behavior.
+- 4xx and 5xx handling.
+- ERP failure response.
+- Repeated sync and duplicate checks.
+- Sync run logging.
+
+Status: Completed.
+
+---
 
 # Research Notes
 
 - Middleware: Runs during the request-response cycle.
-- Error Handling: Express error middleware uses `err, req, res, next`.
-- Layered Architecture: Separates responsibilities for maintainability.
-- dotenv: Loads environment variables.
+- Layered Architecture: Separates application responsibilities.
 - Zod: Provides schema-based validation.
 - PostgreSQL: Relational database for persistent storage.
 - Parameterized Queries: Protect against SQL injection.
-- Connection Pooling: Efficiently manages database connections.
+- Connection Pooling: Manages database connections.
 - Unique Constraints: Enforce data integrity.
-- Mass Assignment: Unrestricted field assignment can expose sensitive properties.
-- bcrypt: Hashes passwords before storing them.
-- JWT: Provides a signed token for identifying authenticated users.
-- Authentication: Verifies who is making a request.
-- Authorization: Determines what an authenticated user is allowed to do.
-- Role-Based Access Control: Restricts access based on assigned user roles.
-- Bearer Token: Sends an access token through the Authorization header.
-- User Enumeration: Occurs when login responses reveal whether an account exists.
-- Token Expiration: Limits how long an access token remains valid.
+- bcrypt: Hashes passwords.
+- JWT: Provides signed authentication tokens.
+- Authentication: Verifies user identity.
+- Authorization: Controls user permissions.
+- Transactions: Maintain database consistency.
+- Row Locking: Prevents conflicting concurrent updates.
+- HTTP Timeout: Limits how long a request waits.
+- Retry with Backoff: Retries temporary failures with increasing delays.
+- Upsert: Inserts or updates existing records.
+- Mapper: Converts external data into internal formats.
+- Idempotency: Repeated operations do not create duplicates.
+- Source of Truth: Identifies which system owns particular data.
 
 ---
 
@@ -502,3 +554,4 @@ Status: Transaction helper, row locking, and multi-warehouse stock deduction imp
 | Task 4 – Inventory & API Improvements | Completed |
 | Task 5 – Authentication & Authorization | Completed |
 | Task 7 – Transactional Inventory Reservation | Completed |
+| Task 8 – External ERP Integration | Completed |
