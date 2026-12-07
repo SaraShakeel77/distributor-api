@@ -1,0 +1,118 @@
+const request = require("supertest");
+const bcrypt = require("bcrypt");
+
+const app = require("../src/app");
+const pool = require("../src/config/db");
+const orderQueue = require("../src/queues/orderQueue");
+const userRepository = require("../src/repositories/user.repository");
+
+const email = `auth-test-${Date.now()}@example.com`;
+const password = "TestPassword123!";
+
+let accessToken;
+
+afterAll(async () => {
+    try {
+        await pool.query(
+            "DELETE FROM users WHERE email = $1",
+            [email]
+        );
+    } finally {
+        await Promise.all([
+            orderQueue.close(),
+            pool.end(),
+        ]);
+    }
+});
+
+test("POST /api/auth/register should create a distributor", async () => {
+    const response = await request(app)
+        .post("/api/auth/register")
+        .send({ email, password });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.email).toBe(email);
+    expect(response.body.data.role).toBe("DISTRIBUTOR");
+    expect(response.body.data.password_hash).toBeUndefined();
+
+    const user = await userRepository.findByEmail(email);
+
+    expect(user).toBeTruthy();
+    expect(user.password_hash).not.toBe(password);
+
+    const passwordMatches = await bcrypt.compare(
+        password,
+        user.password_hash
+    );
+
+    expect(passwordMatches).toBe(true);
+});
+
+test("POST /api/auth/login should return a JWT token", async () => {
+    const response = await request(app)
+        .post("/api/auth/login")
+        .send({ email, password });
+
+    expect(response.status).toBe(200);
+
+    accessToken = response.body.data.accessToken;
+
+    expect(accessToken).toBeTruthy();
+    expect(response.body.data.user.role).toBe("DISTRIBUTOR");
+});
+
+test("Login should return the same error for invalid credentials", async () => {
+    const wrongPassword = await request(app)
+        .post("/api/auth/login")
+        .send({
+            email,
+            password: "WrongPassword123!",
+        });
+
+    const unknownEmail = await request(app)
+        .post("/api/auth/login")
+        .send({
+            email: "unknown-user@example.com",
+            password,
+        });
+
+    expect(wrongPassword.status).toBe(401);
+    expect(unknownEmail.status).toBe(401);
+
+    expect(wrongPassword.body.message).toBeTruthy();
+    expect(wrongPassword.body.message)
+        .toBe(unknownEmail.body.message);
+});
+
+test("GET /api/auth/me should return the authenticated user", async () => {
+    const response = await request(app)
+        .get("/api/auth/me")
+        .set("Authorization", `Bearer ${accessToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.role).toBe("DISTRIBUTOR");
+    expect(response.body.data.userId).toBeTruthy();
+});
+
+test("Protected routes should reject a missing token", async () => {
+    const response = await request(app)
+        .get("/api/auth/me");
+
+    expect(response.status).toBe(401);
+});
+
+test("Protected routes should reject an invalid token", async () => {
+    const response = await request(app)
+        .get("/api/auth/me")
+        .set("Authorization", "Bearer invalid-token");
+
+    expect(response.status).toBe(401);
+});
+
+test("Distributor should not access admin-only customer routes", async () => {
+    const response = await request(app)
+        .get("/api/customers")
+        .set("Authorization", `Bearer ${accessToken}`);
+
+    expect(response.status).toBe(403);
+});
