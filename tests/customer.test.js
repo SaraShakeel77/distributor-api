@@ -1,11 +1,17 @@
-const { test, after } = require("node:test");
-const assert = require("node:assert/strict");
 const request = require("supertest");
-
 const app = require("../src/app");
 
-test("Customer API should handle create, read, validation and duplicate email", async () => {
+const pool = require("../src/config/db");
+const orderQueue = require("../src/queues/orderQueue");
 
+afterAll(async () => {
+    await Promise.all([
+        orderQueue.close(),
+        pool.end(),
+    ]);
+});
+
+test("Customer API should handle create, read, validation and duplicate email", async () => {
     // Step 1: Admin login
     const loginResponse = await request(app)
         .post("/api/auth/login")
@@ -14,11 +20,11 @@ test("Customer API should handle create, read, validation and duplicate email", 
             password: process.env.ADMIN_PASSWORD,
         });
 
-    assert.equal(loginResponse.status, 200);
+    expect(loginResponse.status).toBe(200);
 
     const token = loginResponse.body.data.accessToken;
 
-    assert.ok(token, "Admin JWT token should be generated");
+    expect(token).toBeTruthy();
 
     const email = `customer-${Date.now()}@example.com`;
 
@@ -36,34 +42,34 @@ test("Customer API should handle create, read, validation and duplicate email", 
                 company: "Test Company",
             });
 
-        assert.equal(createResponse.status, 201);
+        expect(createResponse.status).toBe(201);
 
         customerId = createResponse.body.data.id;
 
-        assert.ok(customerId);
-        assert.equal(createResponse.body.data.email, email);
+        expect(customerId).toBeTruthy();
+        expect(createResponse.body.data.email).toBe(email);
 
         // Step 3: Get all customers
         const listResponse = await request(app)
             .get("/api/customers")
             .set("Authorization", `Bearer ${token}`);
 
-        assert.equal(listResponse.status, 200);
-        assert.ok(Array.isArray(listResponse.body.data));
+        expect(listResponse.status).toBe(200);
+        expect(Array.isArray(listResponse.body.data)).toBe(true);
 
-        assert.ok(
+        expect(
             listResponse.body.data.some(
                 (customer) => customer.email === email
             )
-        );
+        ).toBe(true);
 
         // Step 4: Get customer by ID
         const getResponse = await request(app)
             .get(`/api/customers/${customerId}`)
             .set("Authorization", `Bearer ${token}`);
 
-        assert.equal(getResponse.status, 200);
-        assert.equal(getResponse.body.data.email, email);
+        expect(getResponse.status).toBe(200);
+        expect(getResponse.body.data.email).toBe(email);
 
         // Step 5: Invalid customer data
         const invalidResponse = await request(app)
@@ -74,8 +80,8 @@ test("Customer API should handle create, read, validation and duplicate email", 
                 email: `invalid-${Date.now()}@example.com`,
             });
 
-        assert.equal(invalidResponse.status, 400);
-        assert.equal(invalidResponse.body.message, "Validation failed");
+        expect(invalidResponse.status).toBe(400);
+        expect(invalidResponse.body.message).toBe("Validation failed");
 
         // Step 6: Duplicate email
         const duplicateResponse = await request(app)
@@ -87,7 +93,7 @@ test("Customer API should handle create, read, validation and duplicate email", 
                 company: "Another Company",
             });
 
-        assert.equal(duplicateResponse.status, 409);
+        expect(duplicateResponse.status).toBe(409);
 
     } finally {
         // Cleanup: Delete test customer
@@ -96,17 +102,7 @@ test("Customer API should handle create, read, validation and duplicate email", 
                 .delete(`/api/customers/${customerId}`)
                 .set("Authorization", `Bearer ${token}`);
 
-            assert.equal(deleteResponse.status, 204);
+            expect(deleteResponse.status).toBe(204);
         }
     }
-});
-
-const pool = require("../src/config/db");
-const orderQueue = require("../src/queues/orderQueue");
-
-after(async () => {
-    await Promise.all([
-        orderQueue.close(),
-        pool.end(),
-    ]);
 });

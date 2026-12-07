@@ -9,16 +9,16 @@ const authorize = require("../middleware/authorize");
 
 const { createOrderSchema } = require("../validators/order.validator");
 
-// Create order (Distributor only)
+
 router.post(
     "/",
     authenticate,
-    authorize("DISTRIBUTOR"),
+    authorize("ADMIN", "DISTRIBUTOR"),
     validate(createOrderSchema),
     orderController.createOrder
 );
 
-// Get all orders (Admin and Distributor)
+
 router.get(
     "/",
     authenticate,

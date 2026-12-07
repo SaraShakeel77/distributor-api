@@ -1,29 +1,28 @@
-
-const AppError = require("../Errors/AppError");
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-router.get("/health",(req,res)=>{
-    res.status(200).json({
-        status:"ok",
-        service: "distributor-api",
 
+const pool = require("../config/db");
 
+router.get("/health", async (req, res) => {
+    try {
+        await pool.query("SELECT 1");
 
-    });
-
+        return res.status(200).json({
+            status: "ok",
+            service: "distributor-api",
+        });
+    } catch (error) {
+        return res.status(503).json({
+            error: {
+                code: "DATABASE_UNAVAILABLE",
+                message: "Database connection is unavailable",
+            },
+        });
+    }
 });
 
-
- 
 router.get("/test-async-error", async (req, res) => {
-  throw new Error("Something went wrong in async route");
+    throw new Error("Something went wrong in async route");
 });
 
- module.exports= router;
-
-/*router.get("/test-error", (req, res, next) => {
-  const error = new Error("This is a test error");
-  error.statusCode = 400;
-
-  next(error);
-});*/
+module.exports = router;

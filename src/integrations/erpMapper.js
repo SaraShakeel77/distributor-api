@@ -4,7 +4,6 @@ const {
     erpInventorySchema,
 } = require("../validators/erp.schema");
 
-// Validate and map ERP product
 const mapErpProduct = (record) => {
     const result = erpProductSchema.safeParse(record);
 
@@ -28,7 +27,6 @@ const mapErpProduct = (record) => {
     };
 };
 
-// Validate and map ERP inventory
 const mapErpInventory = (record) => {
     const result = erpInventorySchema.safeParse(record);
 

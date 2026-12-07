@@ -4,13 +4,14 @@ const pool = require("../config/db");
 // Insert or update ERP products
 const upsertProduct = async (product) => {
     const query = `
-        INSERT INTO products (sku, name, category, price)
-        VALUES ($1, $2, $3, $4)
+        INSERT INTO products (sku, name, category, price, status)
+        VALUES ($1, $2, $3, $4, 'ACTIVE')
         ON CONFLICT (sku)
         DO UPDATE SET
             name = EXCLUDED.name,
             category = EXCLUDED.category,
-            price = EXCLUDED.price
+            price = EXCLUDED.price,
+            updated_at = NOW()
         RETURNING id, sku;
     `;
 
@@ -25,7 +26,6 @@ const upsertProduct = async (product) => {
 
     return result.rows[0];
 };
-
 // Insert or update ERP inventory
 const upsertInventory = async (inventory) => {
     const query = `

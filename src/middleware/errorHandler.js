@@ -1,21 +1,10 @@
 
 const errorHandler = (err, req, res, next) => {
-    // Log actual error for debugging
-    console.log("ACTUAL ERROR:", err);
-    console.log("ERROR MESSAGE:", err.message);
-    console.log("ERROR CODE:", err.code);
-    console.log("ERROR STACK:", err.stack);
-
-    // Handle application errors (400, 401, 403, 404, 409 etc.)
-    if (err.statusCode && err.statusCode < 500) {
-        return res.status(err.statusCode).json({
-            success: false,
-            message: err.message,
-            code: err.code || "APPLICATION_ERROR",
-        });
+    if (res.headersSent) {
+        return next(err);
     }
 
-    // PostgreSQL connection / availability errors
+    // Database connection errors
     const databaseConnectionErrors = [
         "ECONNREFUSED",
         "ECONNRESET",
@@ -27,6 +16,8 @@ const errorHandler = (err, req, res, next) => {
     ];
 
     if (databaseConnectionErrors.includes(err.code)) {
+        console.error("Database connection error:", err.message);
+
         return res.status(503).json({
             success: false,
             message: "Database service is currently unavailable",
@@ -34,7 +25,34 @@ const errorHandler = (err, req, res, next) => {
         });
     }
 
-    // Handle unexpected errors
+    // Client and application errors
+    if (
+        Number.isInteger(err.statusCode) &&
+        err.statusCode >= 400 &&
+        err.statusCode < 500
+    ) {
+        return res.status(err.statusCode).json({
+            success: false,
+            message: err.message,
+            code: err.code || "APPLICATION_ERROR",
+        });
+    }
+
+    // ERP upstream errors
+    if (
+        err.isOperational &&
+        [502, 503, 504].includes(err.statusCode)
+    ) {
+        return res.status(err.statusCode).json({
+            success: false,
+            message: err.message,
+            code: err.code || "EXTERNAL_SERVICE_ERROR",
+        });
+    }
+
+    // Unexpected errors
+    console.error("Unhandled application error:", err.message);
+
     return res.status(500).json({
         success: false,
         message: "Internal Server Error",

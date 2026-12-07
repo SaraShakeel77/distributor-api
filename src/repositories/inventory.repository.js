@@ -15,6 +15,7 @@ const getAvailableStock = async (client, productId) => {
 );
 };
 
+
 const deductStock = async (client, productId, quantity) => {
     const result = await client.query(
         `SELECT id, available_quantity
@@ -45,6 +46,7 @@ const deductStock = async (client, productId, quantity) => {
         await client.query(
             `UPDATE inventory
              SET available_quantity = available_quantity - $1,
+                 reserved_quantity = reserved_quantity + $1,
                  updated_at = NOW()
              WHERE id = $2`,
             [deduct, row.id]

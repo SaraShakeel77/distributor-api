@@ -1,27 +1,39 @@
-const { test, after } = require("node:test");
-
-const assert = require("node:assert/strict");
 const request = require("supertest");
-
 const app = require("../src/app");
+const pool = require("../src/config/db");
+const orderQueue = require("../src/queues/orderQueue");
 
-test("GET /health should return 200 and service status", async () => {
+afterAll(async () => {
+    await Promise.all([
+        orderQueue.close(),
+        pool.end(),
+    ]);
+});
+
+test("GET /health should return 200 when database is available", async () => {
     const response = await request(app).get("/health");
 
-    assert.equal(response.status, 200);
-
-    assert.deepEqual(response.body, {
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
         status: "ok",
         service: "distributor-api",
     });
 });
 
-const pool = require("../src/config/db");
-const orderQueue = require("../src/queues/orderQueue");
+test("GET /health should return 503 when database is unavailable", async () => {
+    const originalQuery = pool.query;
 
-after(async () => {
-    await Promise.all([
-        orderQueue.close(),
-        pool.end(),
-    ]);
+    pool.query = async () => {
+        throw new Error("Simulated database failure");
+    };
+
+    try {
+        const response = await request(app).get("/health");
+
+        expect(response.status).toBe(503);
+        expect(response.body.error.code).toBe("DATABASE_UNAVAILABLE");
+        expect(JSON.stringify(response.body)).not.toContain("stack");
+    } finally {
+        pool.query = originalQuery;
+    }
 });
