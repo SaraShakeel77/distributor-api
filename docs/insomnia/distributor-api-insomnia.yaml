@@ -1,0 +1,731 @@
+type: collection.insomnia.rest/5.0
+schema_version: "5.1"
+name: Distributor API testing
+meta:
+  id: wrk_04df14b0323c485cbc8f40fae73b22dd
+  created: 1796614358324
+  modified: 1796614358324
+  description: ""
+collection:
+  - url: http://localhost:5000/api/auth/login
+    name: admin login
+    meta:
+      id: req_8554bc2b1f414c1ab1cd36e6c42b7779
+      created: 1796614383911
+      modified: 1796615424339
+      isPrivate: false
+      description: ""
+      sortKey: -1796614383911
+    method: POST
+    body:
+      mimeType: application/json
+      text: |-
+        {
+          "email": "admin@example.com",
+          "password": "StrongAdminPassword123"
+        }
+    headers:
+      - name: Content-Type
+        value: application/json
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTQ4NDcsImV4cCI6MTc5NjYxODQ0N30.dGvtVdI536OywKqyve-bNSqeFx8yAK7zkYByWep3MNc
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: ""
+    name: New Request
+    meta:
+      id: req_adc52833ad4e412188907b2f5c2dfc79
+      created: 1796614720431
+      modified: 1796614720431
+      isPrivate: false
+      description: ""
+      sortKey: -1796614720431
+    method: GET
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/products
+    name: Get All products
+    meta:
+      id: req_4eaf35276662440bba46508dd3dc57b2
+      created: 1796614906258
+      modified: 1796614957295
+      isPrivate: false
+      description: ""
+      sortKey: -1796614906258
+    method: GET
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTQ4NDcsImV4cCI6MTc5NjYxODQ0N30.dGvtVdI536OywKqyve-bNSqeFx8yAK7zkYByWep3MNc
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/inventory
+    name: Get Inventory
+    meta:
+      id: req_841704479ce34fad9ff782dac0e0286f
+      created: 1796615005510
+      modified: 1796615148013
+      isPrivate: false
+      description: ""
+      sortKey: -1796615005510
+    method: GET
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTQ4NDcsImV4cCI6MTc5NjYxODQ0N30.dGvtVdI536OywKqyve-bNSqeFx8yAK7zkYByWep3MNc
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: "\thttp://localhost:5000/api/products/909dcfbb-146f-4711-b04d-ff7d860da1ee"
+    name: GET product by ID
+    meta:
+      id: req_dd6d2b15b4b446d28220b5015d7536a3
+      created: 1796615181179
+      modified: 1796615297660
+      isPrivate: false
+      description: ""
+      sortKey: -1796615181179
+    method: GET
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTQ4NDcsImV4cCI6MTc5NjYxODQ0N30.dGvtVdI536OywKqyve-bNSqeFx8yAK7zkYByWep3MNc
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/products/909dcfbb-146f-4711-b04d-ff7d860da1ee/inventory
+    name: Get product Inventory
+    meta:
+      id: req_f4ef208a2e57488499e1b38809b58cab
+      created: 1796615303551
+      modified: 1796615516141
+      isPrivate: false
+      description: ""
+      sortKey: -1796615303551
+    method: GET
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTU0MjYsImV4cCI6MTc5NjYxOTAyNn0.Fh4PHgavwEj96oL0vhYP_TD68teaRvBR9TUfu0l7qbc
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/this-route-does-not-exist
+    name: Unknown route
+    meta:
+      id: req_d7a63c6c942e4656842924d8e748c6ff
+      created: 1796615639949
+      modified: 1796615655560
+      isPrivate: false
+      description: ""
+      sortKey: -1796615639949
+    method: GET
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/customers
+    name: New Request
+    meta:
+      id: req_87297e65389d4867905de5e94012664b
+      created: 1796615688405
+      modified: 1796618437710
+      isPrivate: false
+      description: ""
+      sortKey: -1796615980295
+    method: GET
+    body:
+      mimeType: application/json
+      text: |-
+        {
+          "name": "Sara",
+    headers:
+      - name: Content-Type
+        value: application/json
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTU0MjYsImV4cCI6MTc5NjYxOTAyNn0.Fh4PHgavwEj96oL0vhYP_TD68teaRvBR9TUfu0l7qbc
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/unknown
+    name: unknown post route
+    meta:
+      id: req_1ec36132c4c647ebb00720148d818635
+      created: 1796615894383
+      modified: 1796615980089
+      isPrivate: false
+      description: ""
+      sortKey: -1796615894383
+    method: POST
+    body:
+      mimeType: application/json
+      text: |-
+        {
+          "test": "unknown route"
+        }
+    headers:
+      - name: Content-Type
+        value: application/json
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/test-async-error
+    name: "test 500 internal server error "
+    meta:
+      id: req_ebc3316d03474a37b0c847662d599e73
+      created: 1796616066207
+      modified: 1796616110310
+      isPrivate: false
+      description: ""
+      sortKey: -1796616066207
+    method: GET
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/health
+    name: Database Unavailable
+    meta:
+      id: req_c6e622c9752c4938a4cd17bbedbde0f6
+      created: 1796616170369
+      modified: 1796617770685
+      isPrivate: false
+      description: ""
+      sortKey: -1796616324844.5
+    method: GET
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/customers
+    name: create customer
+    meta:
+      id: req_c1197bfc99e6422c8a422f767e65dfb6
+      created: 1796616267119
+      modified: 1796616365326
+      isPrivate: false
+      description: ""
+      sortKey: -1796616267119
+    method: POST
+    body:
+      mimeType: application/json
+      text: |-
+        {
+          "name": "Testing Customer",
+          "email": "testing.customer@gmail.com",
+          "phone": "03001234567",
+          "company": "Test Distributors"
+        }
+    headers:
+      - name: Content-Type
+        value: application/json
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTU0MjYsImV4cCI6MTc5NjYxOTAyNn0.Fh4PHgavwEj96oL0vhYP_TD68teaRvBR9TUfu0l7qbc
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/customers
+    name: get all customers
+    meta:
+      id: req_743459d80589411aba002a0e2189de03
+      created: 1796616382570
+      modified: 1796616521417
+      isPrivate: false
+      description: ""
+      sortKey: -1796616382570
+    method: GET
+    body:
+      mimeType: application/json
+      text: ""
+    headers:
+      - name: Content-Type
+        value: application/json
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTY0MTQsImV4cCI6MTc5NjYyMDAxNH0.yatQZUVHh1Y1iHjCSqrCytzLquFF5h817Wg6efHcsIY
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/customers
+    name: duplicate email
+    meta:
+      id: req_a70564b20d14404982c38b5ec6b181c0
+      created: 1796616527080
+      modified: 1796616596160
+      isPrivate: false
+      description: ""
+      sortKey: -1796616527080
+    method: POST
+    body:
+      mimeType: application/json
+      text: |-
+        {
+          "name": "Another Testing Customer",
+          "email": "testing.customer@gmail.com",
+          "phone": "03001234567",
+          "company": "Another Test Company"
+        }
+    headers:
+      - name: Content-Type
+        value: application/json
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTY1ODQsImV4cCI6MTc5NjYyMDE4NH0.hTPc4wdSeLMGEEPNCvM7bOpixz7iopMFzaFdoSdee4A
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/customers
+    name: Invalid email
+    meta:
+      id: req_fe5d5862d3cc4333848ecf84c72a457a
+      created: 1796616621821
+      modified: 1796616690514
+      isPrivate: false
+      description: ""
+      sortKey: -1796616621821
+    method: POST
+    body:
+      mimeType: application/json
+      text: |-
+        {
+          "name": "Invalid Email Test",
+          "email": "invalid-email",
+          "phone": "03001234567",
+          "company": "Test Company"
+        }
+    headers:
+      - name: Content-Type
+        value: application/json
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTY2NjMsImV4cCI6MTc5NjYyMDI2M30.QveCEwXNg2iPateftzf3Dt7tJX6eXlPEgzbKaGycjjk
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/customers/683d9c42-e837-447c-ab2d-7271c17ee9d6
+    name: "Get customer by ID "
+    meta:
+      id: req_078e25e36ac249f59f568e8723081483
+      created: 1796616725787
+      modified: 1796617027889
+      isPrivate: false
+      description: ""
+      sortKey: -1796616725787
+    method: GET
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTY4MTIsImV4cCI6MTc5NjYyMDQxMn0.bYb968LqelUUPTLSGJsTDGEdN7xWoH9JrV1Ec4j3ssE
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/customers/683d9c42-e837-447c-ab2d-7271c17ee9d6
+    name: update Customer
+    meta:
+      id: req_5d1abba2dd1b4b2e966f6ef874bbc021
+      created: 1796617045050
+      modified: 1796617253640
+      isPrivate: false
+      description: ""
+      sortKey: -1796617045050
+    method: PUT
+    body:
+      mimeType: application/json
+      text: |-
+        {
+          "name": "Testing Customer Updated",
+          "email": "testing.customer@gmail.com",
+          "phone": "03111234567",
+          "company": "Test Distributors"
+        }
+    headers:
+      - name: Content-Type
+        value: application/json
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTcwNjksImV4cCI6MTc5NjYyMDY2OX0.77tgfj5YIcCTXjs9MriFRdlinws9bJaSLpeLAropqv8
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/customers/683d9c42-e837-447c-ab2d-7271c17ee9d6
+    name: delete customer
+    meta:
+      id: req_31cfa6b87c0846ceaf190d80b12fa173
+      created: 1796617258080
+      modified: 1796617384336
+      isPrivate: false
+      description: ""
+      sortKey: -1796617258080
+    method: DELETE
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTcyODUsImV4cCI6MTc5NjYyMDg4NX0.eo3_oYE7oY313Ren3cY4jGQsevfT6ioLdsPNqGU1Jbs
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/customers
+    name: get customer without authentication
+    meta:
+      id: req_9c0f78e311d84f9582d35c38cc17185f
+      created: 1796617416741
+      modified: 1796617436198
+      isPrivate: false
+      description: ""
+      sortKey: -1796617416741
+    method: GET
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/customers
+    name: Invalid or expired token
+    meta:
+      id: req_b85986f5dac5464db78ff46fd303408e
+      created: 1796617467420
+      modified: 1796617618028
+      isPrivate: false
+      description: ""
+      sortKey: -1796617467420
+    method: GET
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1NzQ4ZDNkYi05Y2I0LTQwMDYtYWQzZS02OTdmYjVkYjU0YTciLCJyb2xlIjoiRElTVFJJQlVUT1IiLCJjdXN0b21lcklkIjoiY2ZjNzY5ZGItZjU2ZC00ODk4LWE0MzUtYTE4NmE1NGUwZDkwIiwiaWF0IjoxNzk2NjE3NTk3LCJleHAiOjE3OTY2MjExOTd9.o6Oc5y2YRLybGokMKVrwN4reCrSOUQUfMYni-mMtXSo
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/customers
+    name: Authorization
+    meta:
+      id: req_856707b59efe46fa8ae4200a8defcc71
+      created: 1796617624199
+      modified: 1796617657488
+      isPrivate: false
+      description: ""
+      sortKey: -1796617624199
+    method: GET
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1NzQ4ZDNkYi05Y2I0LTQwMDYtYWQzZS02OTdmYjVkYjU0YTciLCJyb2xlIjoiRElTVFJJQlVUT1IiLCJjdXN0b21lcklkIjoiY2ZjNzY5ZGItZjU2ZC00ODk4LWE0MzUtYTE4NmE1NGUwZDkwIiwiaWF0IjoxNzk2NjE3NTk3LCJleHAiOjE3OTY2MjExOTd9.o6Oc5y2YRLybGokMKVrwN4reCrSOUQUfMYni-mMtXSo
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/auth/login
+    name: invalid email or password
+    meta:
+      id: req_d7cd4007ac0c4496962843e489727a09
+      created: 1796617724923
+      modified: 1796617800559
+      isPrivate: false
+      description: ""
+      sortKey: -1796617724923
+    method: POST
+    body:
+      mimeType: application/json
+      text: |-
+        {
+          "email": "admin@example.com",
+          "password": "WrongPassword123"
+        }
+    headers:
+      - name: Content-Type
+        value: application/json
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTc3NjMsImV4cCI6MTc5NjYyMTM2M30.bZykFKWbYryqEnEYuqmolGL7yUXsYrr6jHVTTvcN_RA
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/auth/login
+    name: missing password
+    meta:
+      id: req_770246262d1340d794fe27371a725416
+      created: 1796617840182
+      modified: 1796618073869
+      isPrivate: false
+      description: ""
+      sortKey: -1796617840182
+    method: POST
+    body:
+      mimeType: application/json
+      text: |-
+        {
+          "email": "admin@example.com"
+        }
+    headers:
+      - name: Content-Type
+        value: application/json
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTgwMzMsImV4cCI6MTc5NjYyMTYzM30.vtbVGzrPdzkZ747dqkew63jVVYr8xdbEUtmtywFKTW0
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/auth/login
+    name: empty body
+    meta:
+      id: req_af17f61aaa3645d0838794b13c8a133f
+      created: 1796617972429
+      modified: 1796618047414
+      isPrivate: false
+      description: ""
+      sortKey: -1796617972429
+    method: POST
+    body:
+      mimeType: application/json
+      text: "{}"
+    headers:
+      - name: Content-Type
+        value: application/json
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTgwMzMsImV4cCI6MTc5NjYyMTYzM30.vtbVGzrPdzkZ747dqkew63jVVYr8xdbEUtmtywFKTW0
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/customers
+    name: missing required fileds
+    meta:
+      id: req_483e4cb21af44d6fa43407f3bb5f3817
+      created: 1796618126319
+      modified: 1796618312508
+      isPrivate: false
+      description: ""
+      sortKey: -1796618126319
+    method: POST
+    body:
+      mimeType: application/json
+      text: |-
+        {
+          "name": "Incomplete Customer"
+        }
+    headers:
+      - name: Content-Type
+        value: application/json
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTgwMzMsImV4cCI6MTc5NjYyMTYzM30.vtbVGzrPdzkZ747dqkew63jVVYr8xdbEUtmtywFKTW0
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/customers/00000000-0000-0000-0000-000000000000
+    name: Get customer by non existing ID
+    meta:
+      id: req_a3b5c6d547b54787bef3b9f552e1b6fb
+      created: 1796618390812
+      modified: 1796618486612
+      isPrivate: false
+      description: ""
+      sortKey: -1796618390812
+    method: GET
+    authentication:
+      type: bearer
+      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTg0MjcsImV4cCI6MTc5NjYyMjAyN30.cljf1eGuG1MwVdyRyu4gCLwgduoqAnHbh0yTMfez_Pw
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/customers/00000000-0000-0000-0000-000000000000
+    name: delete customer without authentication
+    meta:
+      id: req_1c04b6a977ca402a80055f49693511e5
+      created: 1796618502758
+      modified: 1796618557938
+      isPrivate: false
+      description: ""
+      sortKey: -1796618502758
+    method: DELETE
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:5000/api/customers/00000000-0000-0000-0000-000000000000
+    name: update customer without authentication
+    meta:
+      id: req_3b4c3571888042218b9190d1edd24e4d
+      created: 1796618609746
+      modified: 1796618658987
+      isPrivate: false
+      description: ""
+      sortKey: -1796618609746
+    method: PUT
+    body:
+      mimeType: application/json
+      text: |-
+        {
+          "name": "Updated Customer",
+          "email": "updated.customer@gmail.com",
+          "phone": "03001234567",
+          "company": "Updated Company"
+        }
+    headers:
+      - name: Content-Type
+        value: application/json
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: ""
+    name: New Request
+    meta:
+      id: greq_452450310c61442d99b7f96ae11c4d10
+      created: 1796620552083
+      modified: 1796620552083
+      isPrivate: false
+      description: ""
+      sortKey: -1796620552084
+    body:
+      text: "{}"
+    protoFileId: ""
+    protoMethodName: ""
+    reflectionApi:
+      enabled: false
+      url: https://buf.build
+      apiKey: ""
+      module: buf.build/connectrpc/eliza
+cookieJar:
+  name: Default Jar
+  meta:
+    id: jar_93fa952522250579bfed89f39a5171e024698d21
+    created: 1796614358330
+    modified: 1796614358330
+environments:
+  name: Base Environment
+  meta:
+    id: env_93fa952522250579bfed89f39a5171e024698d21
+    created: 1796614358328
+    modified: 1796614358328
+    isPrivate: false
