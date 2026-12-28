@@ -7,8 +7,10 @@ const validate = require("../middleware/validate");
 const authenticate = require("../middleware/authenticate");
 const authorize = require("../middleware/authorize");
 
-const { customerSchema } = require("../validators/customer.validator");
-
+const {
+    customerSchema,
+    updateCustomerSchema
+} = require("../validators/customer.validator");
 
 router.post(
     "/",
@@ -18,14 +20,12 @@ router.post(
     customerController.createCustomer
 );
 
-
 router.get(
     "/",
     authenticate,
     authorize("ADMIN"),
     customerController.getAllCustomers
 );
-
 
 router.get(
     "/:id",
@@ -34,15 +34,13 @@ router.get(
     customerController.getCustomerById
 );
 
-
 router.put(
     "/:id",
     authenticate,
     authorize("ADMIN"),
-    validate(customerSchema),
+    validate(updateCustomerSchema),
     customerController.updateCustomer
 );
-
 
 router.delete(
     "/:id",

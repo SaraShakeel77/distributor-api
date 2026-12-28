@@ -15,13 +15,8 @@ const handleDatabaseError = (error) => {
 };
 
 const createCustomer = async (customerData) => {
-    const customer = {
-        ...customerData,
-        email: customerData.email.toLowerCase(),
-    };
-
     try {
-        return await customerRepository.create(customer);
+        return await customerRepository.create(customerData);
     } catch (error) {
         handleDatabaseError(error);
     }
@@ -30,7 +25,6 @@ const createCustomer = async (customerData) => {
 const getAllCustomers = async () => {
     return await customerRepository.findAll();
 };
-
 
 const getCustomerById = async (id) => {
     const customer = await customerRepository.findById(id);
@@ -45,7 +39,6 @@ const getCustomerById = async (id) => {
 
     return customer;
 };
-
 
 const updateCustomer = async (id, updatedData) => {
     const existingCustomer = await customerRepository.findById(id);
@@ -62,8 +55,21 @@ const updateCustomer = async (id, updatedData) => {
         ...updatedData,
     };
 
-    if (customerData.email) {
-        customerData.email = customerData.email.toLowerCase();
+    if (customerData.email && customerData.email !== existingCustomer.email) {
+        const existingEmail = await customerRepository.findByEmail(
+            customerData.email
+        );
+
+        if (
+            existingEmail &&
+            String(existingEmail.id) !== String(id)
+        ) {
+            throw new AppError(
+                "Email already exists",
+                409,
+                "DUPLICATE_EMAIL"
+            );
+        }
     }
 
     try {
@@ -72,7 +78,6 @@ const updateCustomer = async (id, updatedData) => {
         handleDatabaseError(error);
     }
 };
-
 
 const deleteCustomer = async (id) => {
     const existingCustomer = await customerRepository.findById(id);
