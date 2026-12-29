@@ -58,6 +58,10 @@ const errorHandler = (err, req, res, next) => {
             code: err.code || "EXTERNAL_SERVICE_ERROR",
         });
     }
+
+    // Log unexpected errors for debugging
+    console.error("Unhandled application error:", err);
+
     return res.status(500).json({
         success: false,
         message: "Internal Server Error",

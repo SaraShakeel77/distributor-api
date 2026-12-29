@@ -13,23 +13,43 @@ const erpClient = axios.create({
 const sleep = (ms) =>
     new Promise((resolve) => setTimeout(resolve, ms));
 
+const getRetryAfterDelay = (error) => {
+    const retryAfter = error.response?.headers?.["retry-after"];
+
+    if (!retryAfter) return null;
+
+    const seconds = Number(retryAfter);
+
+    if (Number.isFinite(seconds)) {
+        return Math.max(0, seconds * 1000);
+    }
+
+    const retryDate = Date.parse(retryAfter);
+
+    if (!Number.isNaN(retryDate)) {
+        return Math.max(0, retryDate - Date.now());
+    }
+
+    return null;
+};
+
 const requestWithRetry = async (request) => {
     const maxRetries = 3;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
             return await request();
-
         } catch (error) {
             const status = error.response?.status;
 
             const isServerError = status >= 500;
+            const isRateLimited = status === 429;
             const isNetworkError = !error.response;
 
-            const shouldRetry = isServerError || isNetworkError;
+            const shouldRetry =
+                isServerError || isRateLimited || isNetworkError;
 
             if (!shouldRetry || attempt === maxRetries) {
-
                 if (
                     error.code === "ECONNABORTED" ||
                     error.code === "ETIMEDOUT"
@@ -38,6 +58,14 @@ const requestWithRetry = async (request) => {
                         "External ERP request timed out",
                         502,
                         "ERP_TIMEOUT"
+                    );
+                }
+
+                if (status === 429) {
+                    throw new AppError(
+                        "External ERP rate limit exceeded",
+                        502,
+                        "ERP_RATE_LIMITED"
                     );
                 }
 
@@ -56,7 +84,21 @@ const requestWithRetry = async (request) => {
                 );
             }
 
-            const delay = 500 * Math.pow(2, attempt);
+            const retryAfterDelay = isRateLimited
+                ? getRetryAfterDelay(error)
+                : null;
+
+            const exponentialDelay =
+                500 * Math.pow(2, attempt);
+
+            const jitter = Math.floor(
+                Math.random() * 500
+            );
+
+            const delay =
+                retryAfterDelay !== null
+                    ? retryAfterDelay
+                    : exponentialDelay + jitter;
 
             await sleep(delay);
         }

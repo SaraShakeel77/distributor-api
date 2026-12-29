@@ -1,10 +1,32 @@
 
-const createOrder = async (client, customerId, totalAmount) => {
+const createOrder = async (
+    client,
+    customerId,
+    totalAmount,
+    idempotencyKey
+) => {
     const result = await client.query(
-        `INSERT INTO orders (customer_id, total_amount, status)
-         VALUES ($1, $2, $3)
+        `INSERT INTO orders
+         (customer_id, total_amount, status, idempotency_key)
+         VALUES ($1, $2, $3, $4)
          RETURNING *`,
-        [customerId, totalAmount, "PENDING"]
+        [customerId, totalAmount, "PENDING", idempotencyKey]
+    );
+
+    return result.rows[0];
+};
+
+const findOrderByIdempotencyKey = async (
+    client,
+    customerId,
+    idempotencyKey
+) => {
+    const result = await client.query(
+        `SELECT *
+         FROM orders
+         WHERE customer_id = $1
+           AND idempotency_key = $2`,
+        [customerId, idempotencyKey]
     );
 
     return result.rows[0];
@@ -29,9 +51,47 @@ const createOrderItem = async (
     return result.rows[0];
 };
 
+const createInventoryAllocation = async (
+    client,
+    orderItemId,
+    inventoryId,
+    quantity
+) => {
+    const result = await client.query(
+        `INSERT INTO order_item_inventory
+         (order_item_id, inventory_id, quantity)
+         VALUES ($1, $2, $3)
+         RETURNING *`,
+        [orderItemId, inventoryId, quantity]
+    );
+
+    return result.rows[0];
+};
+
+const getInventoryAllocationsByOrderId = async (
+    client,
+    orderId
+) => {
+    const result = await client.query(
+        `SELECT
+            oii.inventory_id,
+            oii.quantity
+         FROM order_item_inventory oii
+         JOIN order_items oi
+            ON oi.id = oii.order_item_id
+         WHERE oi.order_id = $1
+         ORDER BY oii.inventory_id`,
+        [orderId]
+    );
+
+    return result.rows;
+};
+
 const getProductById = async (client, productId) => {
     const result = await client.query(
-        `SELECT * FROM products WHERE id = $1`,
+        `SELECT *
+         FROM products
+         WHERE id = $1`,
         [productId]
     );
 
@@ -40,14 +100,26 @@ const getProductById = async (client, productId) => {
 
 const getCustomerById = async (client, customerId) => {
     const result = await client.query(
-        `SELECT * FROM customers WHERE id = $1`,
+        `SELECT *
+         FROM customers
+         WHERE id = $1`,
         [customerId]
     );
 
     return result.rows[0];
 };
 
-// Get orders belonging to a specific distributor
+const getCustomerByIdForUpdate = async (client, customerId) => {
+    const result = await client.query(
+        `SELECT *
+         FROM customers
+         WHERE id = $1
+         FOR UPDATE`,
+        [customerId]
+    );
+
+    return result.rows[0];
+};
 const getOrdersByCustomerId = async (client, customerId) => {
     const result = await client.query(
         `SELECT *
@@ -60,7 +132,6 @@ const getOrdersByCustomerId = async (client, customerId) => {
     return result.rows;
 };
 
-// Get all orders (Admin)
 const getAllOrders = async (client) => {
     const result = await client.query(
         `SELECT *
@@ -71,7 +142,6 @@ const getAllOrders = async (client) => {
     return result.rows;
 };
 
-// Get one order with its items
 const getOrderById = async (client, orderId) => {
     const result = await client.query(
         `SELECT
@@ -103,7 +173,7 @@ const getOrderById = async (client, orderId) => {
 
     return result.rows[0];
 };
-// Get current order status and lock the order row
+
 const getOrderStatusForUpdate = async (client, orderId) => {
     const result = await client.query(
         `SELECT status
@@ -116,7 +186,6 @@ const getOrderStatusForUpdate = async (client, orderId) => {
     return result.rows[0];
 };
 
-// Update order status
 const updateOrderStatus = async (client, orderId, newStatus) => {
     const result = await client.query(
         `UPDATE orders
@@ -130,15 +199,18 @@ const updateOrderStatus = async (client, orderId, newStatus) => {
     return result.rows[0];
 };
 
-
 module.exports = {
     createOrder,
+    findOrderByIdempotencyKey,
     createOrderItem,
+    createInventoryAllocation,
+    getInventoryAllocationsByOrderId,
     getProductById,
     getCustomerById,
+    getCustomerByIdForUpdate,
     getOrdersByCustomerId,
     getAllOrders,
     getOrderById,
     getOrderStatusForUpdate,
-    updateOrderStatus,
+    updateOrderStatus
 };

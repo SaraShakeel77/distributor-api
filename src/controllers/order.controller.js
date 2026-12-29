@@ -6,10 +6,12 @@ const createOrder = async (req, res, next) => {
     try {
         const { items } = req.body;
         const { customerId } = req.user;
+        const idempotencyKey = req.get("Idempotency-Key");
 
         const order = await orderService.createOrder(
             customerId,
-            items
+            items,
+            idempotencyKey
         );
 
         return res.status(201).json({
@@ -17,7 +19,6 @@ const createOrder = async (req, res, next) => {
             message: "Order created successfully",
             data: order
         });
-
     } catch (error) {
         next(error);
     }
@@ -33,7 +34,6 @@ const getOrders = async (req, res, next) => {
             message: "Orders fetched successfully",
             data: orders
         });
-
     } catch (error) {
         next(error);
     }
@@ -54,7 +54,6 @@ const getOrderById = async (req, res, next) => {
             message: "Order fetched successfully",
             data: order
         });
-
     } catch (error) {
         next(error);
     }
@@ -77,7 +76,6 @@ const updateOrderStatus = async (req, res, next) => {
             message: "Order status updated successfully",
             data: order
         });
-
     } catch (error) {
         next(error);
     }

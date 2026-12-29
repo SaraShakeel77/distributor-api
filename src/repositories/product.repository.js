@@ -32,7 +32,6 @@ const mapInventory = (row) => {
     };
 };
 
-// Get all products with filters and pagination
 const findAll = async ({ category, status, page = 1, limit = 20 }) => {
     const conditions = [];
     const values = [];
@@ -51,30 +50,21 @@ const findAll = async ({ category, status, page = 1, limit = 20 }) => {
         ? `WHERE ${conditions.join(" AND ")}`
         : "";
 
-    const countQuery = `
-        SELECT COUNT(*)
-        FROM products
-        ${whereClause}
-    `;
+    const countResult = await pool.query(
+        `SELECT COUNT(*) FROM products ${whereClause}`,
+        values
+    );
 
-    const countResult = await pool.query(countQuery, values);
     const totalItems = Number(countResult.rows[0].count);
-
     const offset = (page - 1) * limit;
-    const paginationValues = [...values, limit, offset];
-
-    const productsQuery = `
-        SELECT *
-        FROM products
-        ${whereClause}
-        ORDER BY created_at DESC, id DESC
-        LIMIT $${values.length + 1}
-        OFFSET $${values.length + 2}
-    `;
 
     const productsResult = await pool.query(
-        productsQuery,
-        paginationValues
+        `SELECT * FROM products
+         ${whereClause}
+         ORDER BY created_at DESC, id DESC
+         LIMIT $${values.length + 1}
+         OFFSET $${values.length + 2}`,
+        [...values, limit, offset]
     );
 
     return {
@@ -88,7 +78,6 @@ const findAll = async ({ category, status, page = 1, limit = 20 }) => {
     };
 };
 
-// Get product by ID
 const findById = async (id) => {
     const result = await pool.query(
         "SELECT * FROM products WHERE id = $1",
@@ -98,11 +87,9 @@ const findById = async (id) => {
     return mapProduct(result.rows[0]);
 };
 
-// Get product inventory by ID
 const findInventoryByProductId = async (productId) => {
     const result = await pool.query(
-        `SELECT *
-         FROM inventory
+        `SELECT * FROM inventory
          WHERE product_id = $1
          ORDER BY warehouse ASC`,
         [productId]
@@ -111,7 +98,6 @@ const findInventoryByProductId = async (productId) => {
     return result.rows.map(mapInventory);
 };
 
-// Create product
 const create = async (productData) => {
     const {
         name,
@@ -119,7 +105,7 @@ const create = async (productData) => {
         description,
         category,
         price,
-        status
+        status,
     } = productData;
 
     const result = await pool.query(
@@ -133,58 +119,96 @@ const create = async (productData) => {
             description ?? null,
             category ?? null,
             price,
-            status ?? "ACTIVE"
+            status ?? "ACTIVE",
         ]
     );
 
     return mapProduct(result.rows[0]);
 };
 
-// Update product
+// Update product and maintain price history
 const update = async (id, productData) => {
-    const allowedFields = {
-        name: "name",
-        sku: "sku",
-        description: "description",
-        category: "category",
-        price: "price",
-        status: "status"
-    };
+    const client = await pool.connect();
 
-    const updates = [];
-    const values = [];
+    try {
+        await client.query("BEGIN");
 
-    for (const [field, column] of Object.entries(allowedFields)) {
-        if (productData[field] !== undefined) {
-            values.push(productData[field]);
-            updates.push(`${column} = $${values.length}`);
+        const currentResult = await client.query(
+            "SELECT * FROM products WHERE id = $1 FOR UPDATE",
+            [id]
+        );
+
+        if (currentResult.rowCount === 0) {
+            await client.query("ROLLBACK");
+            return null;
         }
+
+        const currentProduct = currentResult.rows[0];
+
+        const allowedFields = {
+            name: "name",
+            sku: "sku",
+            description: "description",
+            category: "category",
+            price: "price",
+            status: "status",
+        };
+
+        const updates = [];
+        const values = [];
+
+        for (const [field, column] of Object.entries(allowedFields)) {
+            if (productData[field] !== undefined) {
+                values.push(productData[field]);
+                updates.push(`${column} = $${values.length}`);
+            }
+        }
+
+        if (updates.length === 0) {
+            await client.query("COMMIT");
+            return mapProduct(currentProduct);
+        }
+
+        // Record price change before updating the product
+        if (
+            productData.price !== undefined &&
+            Number(productData.price) !== Number(currentProduct.price)
+        ) {
+            await client.query(
+                `INSERT INTO product_price_history
+                    (product_id, old_price, new_price)
+                 VALUES ($1, $2, $3)`,
+                [id, currentProduct.price, productData.price]
+            );
+        }
+
+        updates.push("updated_at = NOW()");
+        values.push(id);
+
+        const result = await client.query(
+            `UPDATE products
+             SET ${updates.join(", ")}
+             WHERE id = $${values.length}
+             RETURNING *`,
+            values
+        );
+
+        await client.query("COMMIT");
+
+        return mapProduct(result.rows[0]);
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
     }
-
-    if (updates.length === 0) {
-        return null;
-    }
-
-    updates.push("updated_at = NOW()");
-    values.push(id);
-
-    const result = await pool.query(
-        `UPDATE products
-         SET ${updates.join(", ")}
-         WHERE id = $${values.length}
-         RETURNING *`,
-        values
-    );
-
-    return mapProduct(result.rows[0]);
 };
 
-// Update inventory for a specific warehouse
 const updateInventory = async (productId, inventoryData) => {
     const {
         warehouse,
         availableQuantity,
-        reservedQuantity
+        reservedQuantity,
     } = inventoryData;
 
     const updates = [];
@@ -200,9 +224,7 @@ const updateInventory = async (productId, inventoryData) => {
         updates.push(`reserved_quantity = $${values.length}`);
     }
 
-    if (updates.length === 0) {
-        return null;
-    }
+    if (updates.length === 0) return null;
 
     updates.push("updated_at = NOW()");
 
@@ -224,5 +246,5 @@ module.exports = {
     findInventoryByProductId,
     create,
     update,
-    updateInventory
+    updateInventory,
 };

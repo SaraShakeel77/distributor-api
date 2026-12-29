@@ -33,7 +33,19 @@ const getProductInventory = async (id) => {
 
 // Create product
 const createProduct = async (productData) => {
-    return await productRepository.create(productData);
+    try {
+        return await productRepository.create(productData);
+    } catch (error) {
+        if (error.code === "23505") {
+            throw new AppError(
+                "Product with this SKU already exists",
+                409,
+                "DUPLICATE_SKU"
+            );
+        }
+
+        throw error;
+    }
 };
 
 // Update product

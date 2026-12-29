@@ -51,7 +51,6 @@ const register = async (userData) => {
 // Login an existing user
 const login = async (email, password) => {
 
-    // Validate password as an additional safety check
     if (typeof password !== "string" || password.length === 0) {
         throw new AppError(
             "Password is required",
@@ -62,8 +61,7 @@ const login = async (email, password) => {
 
     const user = await userRepository.findByEmail(email);
 
-    // Use the real password hash if user exists,
-    // otherwise use a dummy hash to reduce timing differences.
+    // Use dummy hash when email does not exist
     const passwordHash = user
         ? user.password_hash
         : DUMMY_PASSWORD_HASH;
@@ -81,10 +79,7 @@ const login = async (email, password) => {
         );
     }
 
-    if (!process.env.JWT_SECRET) {
-        throw new Error("JWT_SECRET is not configured");
-    }
-
+    // Generate JWT using explicitly pinned HS256 algorithm
     const token = jwt.sign(
         {
             userId: user.id,
@@ -93,6 +88,7 @@ const login = async (email, password) => {
         },
         process.env.JWT_SECRET,
         {
+            algorithm: "HS256",
             expiresIn: "24hr",
         }
     );

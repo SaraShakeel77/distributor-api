@@ -7,7 +7,6 @@ const inventoryRepository = require("../repositories/inventory.repository");
 const orderQueue = require("../queues/orderQueue");
 const AppError = require("../Errors/AppError");
 
-// Check whether distributor is linked to a customer
 const ensureCustomerLinked = (user) => {
     if (user.role === "DISTRIBUTOR" && !user.customerId) {
         throw new AppError(
@@ -18,16 +17,41 @@ const ensureCustomerLinked = (user) => {
     }
 };
 
+// Convert decimal price string into integer cents without float arithmetic
+const toCents = (price) => {
+    const value = String(price);
+
+    if (!/^\d+(\.\d{1,2})?$/.test(value)) {
+        throw new AppError(
+            "Invalid product price",
+            500,
+            "INVALID_PRODUCT_PRICE"
+        );
+    }
+
+    const [whole, fraction = ""] = value.split(".");
+    return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+};
+
 // CREATE ORDER
-
-const createOrder = async (customerId, items) => {
-
-    // Prevent unlinked distributors from placing orders
+const createOrder = async (customerId, items, idempotencyKey) => {
     if (!customerId) {
         throw new AppError(
             "Your account is not linked to a customer",
             403,
             "CUSTOMER_NOT_LINKED"
+        );
+    }
+
+    if (
+        typeof idempotencyKey !== "string" ||
+        !idempotencyKey.trim() ||
+        idempotencyKey.length > 255
+    ) {
+        throw new AppError(
+            "A valid Idempotency-Key header is required",
+            400,
+            "INVALID_IDEMPOTENCY_KEY"
         );
     }
 
@@ -39,19 +63,9 @@ const createOrder = async (customerId, items) => {
         );
     }
 
-    for (const item of items) {
-        if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
-            throw new AppError(
-                "Quantity must be a positive whole number",
-                400,
-                "VALIDATION_ERROR"
-            );
-        }
-    }
-
     const order = await withTransaction(async (client) => {
-
-        const customer = await orderRepository.getCustomerById(
+        // Lock customer row to serialize simultaneous retries
+        const customer = await orderRepository.getCustomerByIdForUpdate(
             client,
             customerId
         );
@@ -64,26 +78,52 @@ const createOrder = async (customerId, items) => {
             );
         }
 
-        const stockRequirements = new Map();
-
-        for (const item of items) {
-            const currentQuantity =
-                stockRequirements.get(item.productId) || 0;
-
-            stockRequirements.set(
-                item.productId,
-                currentQuantity + item.quantity
+        if (customer.status !== "ACTIVE") {
+            throw new AppError(
+                "Inactive customers cannot place orders",
+                409,
+                "CUSTOMER_INACTIVE"
             );
         }
 
-        let totalAmount = 0;
-        const orderItems = [];
+        // Return the original order for a repeated request
+        const existingOrder =
+            await orderRepository.findOrderByIdempotencyKey(
+                client,
+                customerId,
+                idempotencyKey.trim()
+            );
+
+        if (existingOrder) {
+            return {
+                ...existingOrder,
+                items: (await orderRepository.getOrderById(
+                    client,
+                    existingOrder.id
+                )).items
+            };
+        }
+
+        // Combine duplicate product lines
+        const quantities = new Map();
 
         for (const item of items) {
+            quantities.set(
+                item.productId,
+                (quantities.get(item.productId) || 0) + item.quantity
+            );
+        }
 
+        const orderItems = [];
+        let totalCents = 0;
+
+        // Sort product IDs to ensure consistent locking order
+        for (const [productId, quantity] of [...quantities.entries()].sort(
+            ([productIdA], [productIdB]) => productIdA.localeCompare(productIdB)
+        )) {
             const product = await orderRepository.getProductById(
                 client,
-                item.productId
+                productId
             );
 
             if (!product) {
@@ -102,45 +142,38 @@ const createOrder = async (customerId, items) => {
                 );
             }
 
-            const unitPrice = Number(product.price);
-            const totalPrice = unitPrice * item.quantity;
+            const unitPriceCents = toCents(product.price);
+            const totalPriceCents = unitPriceCents * quantity;
 
-            totalAmount += totalPrice;
+            totalCents += totalPriceCents;
 
             orderItems.push({
-                product_id: item.productId,
-                quantity: item.quantity,
-                unit_price: unitPrice,
-                total_price: totalPrice
+                product_id: productId,
+                quantity,
+                unit_price: (unitPriceCents / 100).toFixed(2),
+                total_price: (totalPriceCents / 100).toFixed(2)
             });
         }
 
-        for (const [productId, quantity] of stockRequirements) {
-
-            const stockDeducted =
-                await inventoryRepository.deductStock(
-                    client,
-                    productId,
-                    quantity
-                );
-
-            if (!stockDeducted) {
-                throw new AppError(
-                    "Insufficient inventory",
-                    409,
-                    "INSUFFICIENT_INVENTORY"
-                );
-            }
+        if (!Number.isSafeInteger(totalCents)) {
+            throw new AppError(
+                "Order total exceeds the supported amount",
+                400,
+                "ORDER_TOTAL_TOO_LARGE"
+            );
         }
+
+        const totalAmount = (totalCents / 100).toFixed(2);
 
         const newOrder = await orderRepository.createOrder(
             client,
             customerId,
-            totalAmount
+            totalAmount,
+            idempotencyKey.trim()
         );
 
         for (const item of orderItems) {
-            await orderRepository.createOrderItem(
+            const savedItem = await orderRepository.createOrderItem(
                 client,
                 newOrder.id,
                 item.product_id,
@@ -148,41 +181,53 @@ const createOrder = async (customerId, items) => {
                 item.unit_price,
                 item.total_price
             );
+
+            const allocations = await inventoryRepository.deductStock(
+                client,
+                item.product_id,
+                item.quantity
+            );
+
+            if (!allocations) {
+                throw new AppError(
+                    "Insufficient inventory",
+                    409,
+                    "INSUFFICIENT_INVENTORY"
+                );
+            }
+
+            for (const allocation of allocations) {
+                await orderRepository.createInventoryAllocation(
+                    client,
+                    savedItem.id,
+                    allocation.inventoryId,
+                    allocation.quantity
+                );
+            }
         }
 
         return {
             ...newOrder,
             items: orderItems
         };
-
     });
 
-    // Queue job only after successful transaction commit
-
+    // Queue only after the transaction commits
     await orderQueue.add(
         "process-order",
-        {
-            orderId: order.id
-        },
+        { orderId: order.id },
         {
             jobId: String(order.id),
             attempts: 3,
-            backoff: {
-                type: "exponential",
-                delay: 1000
-            }
+            backoff: { type: "exponential", delay: 1000 }
         }
     );
 
     return order;
 };
 
-
 // GET ORDERS
-
 const getOrders = async (user) => {
-
-    // Prevent unlinked distributors from viewing orders
     ensureCustomerLinked(user);
 
     const client = await pool.connect();
@@ -196,27 +241,19 @@ const getOrders = async (user) => {
             client,
             user.customerId
         );
-
     } finally {
         client.release();
     }
 };
 
-
 // GET ORDER BY ID
-
 const getOrderById = async (orderId, user) => {
-
-    // Prevent unlinked distributors from accessing orders
     ensureCustomerLinked(user);
 
     const client = await pool.connect();
 
     try {
-        const order = await orderRepository.getOrderById(
-            client,
-            orderId
-        );
+        const order = await orderRepository.getOrderById(client, orderId);
 
         if (!order) {
             throw new AppError(
@@ -238,15 +275,12 @@ const getOrderById = async (orderId, user) => {
         }
 
         return order;
-
     } finally {
         client.release();
     }
 };
 
-
-// ORDER STATUS TRANSITIONS
-
+// ALLOWED STATUS TRANSITIONS
 const allowedTransitions = {
     PENDING: ["CONFIRMED", "CANCELLED"],
     CONFIRMED: ["SHIPPED", "CANCELLED"],
@@ -255,11 +289,8 @@ const allowedTransitions = {
     CANCELLED: []
 };
 
-
 // UPDATE ORDER STATUS
-
 const updateOrderStatus = async (orderId, newStatus, user) => {
-
     if (user.role !== "ADMIN") {
         throw new AppError(
             "Only admin can update order status",
@@ -276,11 +307,7 @@ const updateOrderStatus = async (orderId, newStatus, user) => {
         );
     }
 
-    const client = await pool.connect();
-
-    try {
-        await client.query("BEGIN");
-
+    return withTransaction(async (client) => {
         const order = await orderRepository.getOrderStatusForUpdate(
             client,
             orderId
@@ -294,9 +321,7 @@ const updateOrderStatus = async (orderId, newStatus, user) => {
             );
         }
 
-        const allowedStatuses = allowedTransitions[order.status];
-
-        if (!allowedStatuses.includes(newStatus)) {
+        if (!allowedTransitions[order.status].includes(newStatus)) {
             throw new AppError(
                 `Cannot change order status from ${order.status} to ${newStatus}`,
                 409,
@@ -304,25 +329,41 @@ const updateOrderStatus = async (orderId, newStatus, user) => {
             );
         }
 
-        const updatedOrder = await orderRepository.updateOrderStatus(
+        // Release reserved stock when cancelled
+        if (newStatus === "CANCELLED") {
+            const allocations =
+                await orderRepository.getInventoryAllocationsByOrderId(
+                    client,
+                    orderId
+                );
+
+            await inventoryRepository.releaseReservedStock(
+                client,
+                allocations
+            );
+        }
+
+        // Consume reserved stock when shipped
+        if (newStatus === "SHIPPED") {
+            const allocations =
+                await orderRepository.getInventoryAllocationsByOrderId(
+                    client,
+                    orderId
+                );
+
+            await inventoryRepository.consumeReservedStock(
+                client,
+                allocations
+            );
+        }
+
+        return orderRepository.updateOrderStatus(
             client,
             orderId,
             newStatus
         );
-
-        await client.query("COMMIT");
-
-        return updatedOrder;
-
-    } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-
-    } finally {
-        client.release();
-    }
+    });
 };
-
 
 module.exports = {
     createOrder,

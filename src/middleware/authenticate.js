@@ -1,6 +1,5 @@
 
 const jwt = require("jsonwebtoken");
-
 const userRepository = require("../repositories/user.repository");
 
 const authenticate = async (req, res, next) => {
@@ -16,9 +15,14 @@ const authenticate = async (req, res, next) => {
 
         const token = authHeader.slice(7).trim();
 
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        // Accept only HS256-signed tokens
+        const decoded = jwt.verify(
+            token,
+            process.env.JWT_SECRET,
+            { algorithms: ["HS256"] }
+        );
 
-        // Fetch the latest user details from database
+        // Fetch latest user details from database
         const user = await userRepository.findById(decoded.userId);
 
         if (!user) {
@@ -41,8 +45,8 @@ const authenticate = async (req, res, next) => {
 
     } catch (error) {
         if (
-            error.name === "JsonWebTokenError" ||
-            error.name === "TokenExpiredError"
+            error instanceof jwt.JsonWebTokenError ||
+            error instanceof jwt.TokenExpiredError
         ) {
             return res.status(401).json({
                 success: false,

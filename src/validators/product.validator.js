@@ -1,6 +1,13 @@
 
 const { z } = require("zod");
 
+// Price must be a decimal string with maximum 2 decimal places
+const priceSchema = z.string()
+    .trim()
+    .regex(/^\d+(?:\.\d{1,2})?$/, {
+        message: "Price must be a valid decimal string with maximum 2 decimal places",
+    });
+
 // Product ID params validation
 const productIdParamsSchema = z.object({
     id: z.uuid(),
@@ -35,7 +42,7 @@ const createProductSchema = z.object({
     sku: z.string().trim().min(1),
     description: z.string().optional(),
     category: z.string().optional(),
-    price: z.coerce.number().min(0),
+    price: priceSchema,
     status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
 }).strict();
 

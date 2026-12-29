@@ -1,4 +1,4 @@
-
+const AppError = require("../Errors/AppError");
 const { getWithRetry } = require("../integrations/erpClient");
 
 const {
@@ -9,23 +9,48 @@ const {
 const {
     upsertProduct,
     upsertInventory,
-    createSyncRun,
+    markSyncRunRunning,
+    completeSyncRun,
+    failSyncRun,
 } = require("../repositories/erpSync.repository");
 
-// Sync products from ERP
+// Validate ERP response
+const extractErpRecords = (response, type) => {
+    const records = response?.data?.data;
 
-const syncProducts = async () => {
-    const startTime = new Date();
+    if (!Array.isArray(records)) {
+        throw new AppError(
+            `Invalid ERP ${type} response format`,
+            502,
+            "ERP_INVALID_RESPONSE"
+        );
+    }
 
+    return records;
+};
+
+// Determine final status
+const getSyncStatus = (saved, skipped) => {
+    if (skipped === 0) return "SUCCESS";
+    if (saved === 0) return "FAILED";
+
+    return "PARTIAL";
+};
+
+// Run product sync in background
+const syncProducts = async (syncRunId) => {
     let products = [];
     let saved = 0;
     let skipped = 0;
+
     const errors = [];
 
     try {
-         const response = await getWithRetry("/external/products");
+        await markSyncRunRunning(syncRunId);
 
-        products = response.data.data;
+        const response = await getWithRetry("/external/products");
+
+        products = extractErpRecords(response, "products");
 
         for (const record of products) {
             try {
@@ -45,7 +70,6 @@ const syncProducts = async () => {
 
                 await upsertProduct(mapped.data);
                 saved++;
-
             } catch (error) {
                 skipped++;
 
@@ -57,65 +81,37 @@ const syncProducts = async () => {
             }
         }
 
-        const status =
-            skipped === 0
-                ? "SUCCESS"
-                : saved === 0
-                    ? "FAILED"
-                    : "PARTIAL";
+        const status = getSyncStatus(saved, skipped);
 
-        const endTime = new Date();
-
-        await createSyncRun({
-            type: "PRODUCTS",
+        return await completeSyncRun({
+            id: syncRunId,
             status,
-            fetchedCount: products.length,
-            savedCount: saved,
-            skippedCount: skipped,
-            startTime,
-            endTime,
-        });
-
-        return {
             fetched: products.length,
             saved,
             skipped,
-            status,
             errors,
-        };
-
-    } catch (error) {
-        const endTime = new Date();
-
-        await createSyncRun({
-            type: "PRODUCTS",
-            status: "FAILED",
-            fetchedCount: products.length,
-            savedCount: saved,
-            skippedCount: skipped,
-            startTime,
-            endTime,
         });
+    } catch (error) {
+        await failSyncRun(syncRunId, error);
 
         throw error;
     }
 };
 
-
-// Sync inventory from ERP
-
-const syncInventory = async () => {
-    const startTime = new Date();
-
+// Run inventory sync in background
+const syncInventory = async (syncRunId) => {
     let inventory = [];
     let saved = 0;
     let skipped = 0;
+
     const errors = [];
 
     try {
-       const response = await getWithRetry("/external/inventory");
+        await markSyncRunRunning(syncRunId);
 
-        inventory = response.data.data;
+        const response = await getWithRetry("/external/inventory");
+
+        inventory = extractErpRecords(response, "inventory");
 
         for (const record of inventory) {
             try {
@@ -135,9 +131,7 @@ const syncInventory = async () => {
 
                 await upsertInventory(mapped.data);
                 saved++;
-
             } catch (error) {
-               
                 skipped++;
 
                 errors.push({
@@ -148,45 +142,18 @@ const syncInventory = async () => {
             }
         }
 
-        const status =
-            skipped === 0
-                ? "SUCCESS"
-                : saved === 0
-                    ? "FAILED"
-                    : "PARTIAL";
+        const status = getSyncStatus(saved, skipped);
 
-        const endTime = new Date();
-
-        await createSyncRun({
-            type: "INVENTORY",
+        return await completeSyncRun({
+            id: syncRunId,
             status,
-            fetchedCount: inventory.length,
-            savedCount: saved,
-            skippedCount: skipped,
-            startTime,
-            endTime,
-        });
-
-        return {
             fetched: inventory.length,
             saved,
             skipped,
-            status,
             errors,
-        };
-
-    } catch (error) {
-        const endTime = new Date();
-
-        await createSyncRun({
-            type: "INVENTORY",
-            status: "FAILED",
-            fetchedCount: inventory.length,
-            savedCount: saved,
-            skippedCount: skipped,
-            startTime,
-            endTime,
         });
+    } catch (error) {
+        await failSyncRun(syncRunId, error);
 
         throw error;
     }

@@ -148,3 +148,34 @@ test("GET products should reject missing authentication", async () => {
 
     expect(response.status).toBe(401);
 });
+
+test("POST product should return 409 when SKU already exists", async () => {
+    const response = await request(app)
+        .post("/api/products")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+            sku: products[0].sku,
+            name: "Duplicate SKU Product",
+            price: "25.50",
+            category,
+            status: "ACTIVE",
+        });
+
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe("DUPLICATE_SKU");
+});
+
+test("POST product should reject prices with more than 2 decimal places", async () => {
+    const response = await request(app)
+        .post("/api/products")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+            sku: `JEST-${randomUUID()}`,
+            name: "Invalid Price Product",
+            price: "25.999",
+            category,
+            status: "ACTIVE",
+        });
+
+    expect(response.status).toBe(400);
+});

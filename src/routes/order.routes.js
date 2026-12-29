@@ -7,8 +7,10 @@ const validate = require("../middleware/validate");
 const authenticate = require("../middleware/authenticate");
 const authorize = require("../middleware/authorize");
 
-const { createOrderSchema } = require("../validators/order.validator");
-
+const {
+    createOrderSchema,
+    updateOrderStatusSchema
+} = require("../validators/order.validator");
 
 router.post(
     "/",
@@ -18,25 +20,23 @@ router.post(
     orderController.createOrder
 );
 
-
 router.get(
     "/",
     authenticate,
     orderController.getOrders
 );
 
-// Get single order (Admin and Distributor)
 router.get(
     "/:orderId",
     authenticate,
     orderController.getOrderById
 );
 
-// Update order status (Admin only)
 router.patch(
     "/:orderId/status",
     authenticate,
     authorize("ADMIN"),
+    validate(updateOrderStatusSchema),
     orderController.updateOrderStatus
 );
 

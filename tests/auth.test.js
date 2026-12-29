@@ -15,7 +15,7 @@ let accessToken;
 afterAll(async () => {
     try {
         await pool.query(
-            "DELETE FROM users WHERE email = $1",
+            "DELETE FROM users WHERE LOWER(email) = LOWER($1)",
             [email]
         );
     } finally {
@@ -48,6 +48,18 @@ test("POST /api/auth/register should create a distributor", async () => {
     );
 
     expect(passwordMatches).toBe(true);
+});
+
+test("Registration should reject duplicate emails with different casing", async () => {
+    const response = await request(app)
+        .post("/api/auth/register")
+        .send({
+            email: email.toUpperCase(),
+            password,
+        });
+
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe("EMAIL_ALREADY_REGISTERED");
 });
 
 test("Public registration should reject a client-supplied customerId", async () => {
