@@ -5,27 +5,50 @@ const withTransaction = require("../utils/transaction");
 const orderRepository = require("../repositories/order.repository");
 const inventoryRepository = require("../repositories/inventory.repository");
 const orderQueue = require("../queues/orderQueue");
+const AppError = require("../Errors/AppError");
 
+// Check whether distributor is linked to a customer
+const ensureCustomerLinked = (user) => {
+    if (user.role === "DISTRIBUTOR" && !user.customerId) {
+        throw new AppError(
+            "Your account is not linked to a customer",
+            403,
+            "CUSTOMER_NOT_LINKED"
+        );
+    }
+};
 
 // CREATE ORDER
 
 const createOrder = async (customerId, items) => {
 
+    // Prevent unlinked distributors from placing orders
+    if (!customerId) {
+        throw new AppError(
+            "Your account is not linked to a customer",
+            403,
+            "CUSTOMER_NOT_LINKED"
+        );
+    }
+
     if (!Array.isArray(items) || items.length === 0) {
-        const error = new Error("Order must contain at least one item");
-        error.statusCode = 400;
-        throw error;
+        throw new AppError(
+            "Order must contain at least one item",
+            400,
+            "VALIDATION_ERROR"
+        );
     }
 
     for (const item of items) {
         if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
-            const error = new Error("Quantity must be a positive whole number");
-            error.statusCode = 400;
-            throw error;
+            throw new AppError(
+                "Quantity must be a positive whole number",
+                400,
+                "VALIDATION_ERROR"
+            );
         }
     }
 
-    // Step 1: Create order inside database transaction
     const order = await withTransaction(async (client) => {
 
         const customer = await orderRepository.getCustomerById(
@@ -34,9 +57,11 @@ const createOrder = async (customerId, items) => {
         );
 
         if (!customer) {
-            const error = new Error("Customer not found");
-            error.statusCode = 404;
-            throw error;
+            throw new AppError(
+                "Customer not found",
+                404,
+                "CUSTOMER_NOT_FOUND"
+            );
         }
 
         const stockRequirements = new Map();
@@ -54,7 +79,6 @@ const createOrder = async (customerId, items) => {
         let totalAmount = 0;
         const orderItems = [];
 
-        // Validate products and calculate prices
         for (const item of items) {
 
             const product = await orderRepository.getProductById(
@@ -63,15 +87,19 @@ const createOrder = async (customerId, items) => {
             );
 
             if (!product) {
-                const error = new Error("PRODUCT_NOT_FOUND");
-                error.statusCode = 404;
-                throw error;
+                throw new AppError(
+                    "Product not found",
+                    404,
+                    "PRODUCT_NOT_FOUND"
+                );
             }
 
             if (product.status !== "ACTIVE") {
-                const error = new Error("PRODUCT_INACTIVE");
-                error.statusCode = 409;
-                throw error;
+                throw new AppError(
+                    "Product is inactive",
+                    409,
+                    "PRODUCT_INACTIVE"
+                );
             }
 
             const unitPrice = Number(product.price);
@@ -87,7 +115,6 @@ const createOrder = async (customerId, items) => {
             });
         }
 
-        // Deduct inventory
         for (const [productId, quantity] of stockRequirements) {
 
             const stockDeducted =
@@ -98,20 +125,20 @@ const createOrder = async (customerId, items) => {
                 );
 
             if (!stockDeducted) {
-                const error = new Error("INSUFFICIENT_INVENTORY");
-                error.statusCode = 409;
-                throw error;
+                throw new AppError(
+                    "Insufficient inventory",
+                    409,
+                    "INSUFFICIENT_INVENTORY"
+                );
             }
         }
 
-        // Create order
         const newOrder = await orderRepository.createOrder(
             client,
             customerId,
             totalAmount
         );
 
-        // Create order items
         for (const item of orderItems) {
             await orderRepository.createOrderItem(
                 client,
@@ -128,9 +155,10 @@ const createOrder = async (customerId, items) => {
             items: orderItems
         };
 
-    }); // Transaction commits here
+    });
 
-    // Step 2: Add background job after successful commit
+    // Queue job only after successful transaction commit
+
     await orderQueue.add(
         "process-order",
         {
@@ -146,13 +174,17 @@ const createOrder = async (customerId, items) => {
         }
     );
 
-    // Step 3: Return order response
     return order;
 };
 
 
+// GET ORDERS
 
 const getOrders = async (user) => {
+
+    // Prevent unlinked distributors from viewing orders
+    ensureCustomerLinked(user);
+
     const client = await pool.connect();
 
     try {
@@ -171,8 +203,13 @@ const getOrders = async (user) => {
 };
 
 
+// GET ORDER BY ID
 
 const getOrderById = async (orderId, user) => {
+
+    // Prevent unlinked distributors from accessing orders
+    ensureCustomerLinked(user);
+
     const client = await pool.connect();
 
     try {
@@ -182,18 +219,22 @@ const getOrderById = async (orderId, user) => {
         );
 
         if (!order) {
-            const error = new Error("Order not found");
-            error.statusCode = 404;
-            throw error;
+            throw new AppError(
+                "Order not found",
+                404,
+                "ORDER_NOT_FOUND"
+            );
         }
 
         if (
             user.role !== "ADMIN" &&
             String(order.customer_id) !== String(user.customerId)
         ) {
-            const error = new Error("Order not found");
-            error.statusCode = 404;
-            throw error;
+            throw new AppError(
+                "Order not found",
+                404,
+                "ORDER_NOT_FOUND"
+            );
         }
 
         return order;
@@ -204,6 +245,7 @@ const getOrderById = async (orderId, user) => {
 };
 
 
+// ORDER STATUS TRANSITIONS
 
 const allowedTransitions = {
     PENDING: ["CONFIRMED", "CANCELLED"],
@@ -214,19 +256,24 @@ const allowedTransitions = {
 };
 
 
+// UPDATE ORDER STATUS
 
 const updateOrderStatus = async (orderId, newStatus, user) => {
 
     if (user.role !== "ADMIN") {
-        const error = new Error("Only admin can update order status");
-        error.statusCode = 403;
-        throw error;
+        throw new AppError(
+            "Only admin can update order status",
+            403,
+            "FORBIDDEN"
+        );
     }
 
     if (!Object.keys(allowedTransitions).includes(newStatus)) {
-        const error = new Error("Invalid order status");
-        error.statusCode = 400;
-        throw error;
+        throw new AppError(
+            "Invalid order status",
+            400,
+            "VALIDATION_ERROR"
+        );
     }
 
     const client = await pool.connect();
@@ -240,19 +287,21 @@ const updateOrderStatus = async (orderId, newStatus, user) => {
         );
 
         if (!order) {
-            const error = new Error("Order not found");
-            error.statusCode = 404;
-            throw error;
+            throw new AppError(
+                "Order not found",
+                404,
+                "ORDER_NOT_FOUND"
+            );
         }
 
         const allowedStatuses = allowedTransitions[order.status];
 
         if (!allowedStatuses.includes(newStatus)) {
-            const error = new Error(
-                `Cannot change order status from ${order.status} to ${newStatus}`
+            throw new AppError(
+                `Cannot change order status from ${order.status} to ${newStatus}`,
+                409,
+                "INVALID_STATUS_TRANSITION"
             );
-            error.statusCode = 409;
-            throw error;
         }
 
         const updatedOrder = await orderRepository.updateOrderStatus(

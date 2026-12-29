@@ -1,3 +1,4 @@
+
 const request = require("supertest");
 const bcrypt = require("bcrypt");
 
@@ -39,6 +40,7 @@ test("POST /api/auth/register should create a distributor", async () => {
 
     expect(user).toBeTruthy();
     expect(user.password_hash).not.toBe(password);
+    expect(user.customer_id).toBeNull();
 
     const passwordMatches = await bcrypt.compare(
         password,
@@ -46,6 +48,26 @@ test("POST /api/auth/register should create a distributor", async () => {
     );
 
     expect(passwordMatches).toBe(true);
+});
+
+test("Public registration should reject a client-supplied customerId", async () => {
+    const response = await request(app)
+        .post("/api/auth/register")
+        .send({
+            email: `unauthorized-${Date.now()}@example.com`,
+            password,
+            customerId: "550e8400-e29b-41d4-a716-446655440000",
+        });
+
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+    expect(response.body.code).toBe("VALIDATION_ERROR");
+
+    const user = await userRepository.findByEmail(
+        response.body.data?.email
+    );
+
+    expect(user).toBeFalsy();
 });
 
 test("POST /api/auth/login should return a JWT token", async () => {

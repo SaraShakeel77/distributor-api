@@ -14,7 +14,7 @@ const create = async (user) => {
         user.email,
         user.passwordHash,
         user.role,
-        user.customerId || null,
+        user.customerId ?? null,
     ];
 
     const result = await pool.query(query, values);
@@ -48,9 +48,24 @@ const findById = async (id) => {
     return result.rows[0] || null;
 };
 
+// Assign a customer to an existing distributor
+const assignCustomer = async (userId, customerId) => {
+    const result = await pool.query(
+        `UPDATE users
+         SET customer_id = $2,
+             updated_at = NOW()
+         WHERE id = $1
+           AND role = 'DISTRIBUTOR'
+         RETURNING id, email, role, customer_id,
+                   created_at, updated_at`,
+        [userId, customerId]
+    );
+
+    return result.rows[0] || null;
+};
 module.exports = {
     create,
     findByEmail,
     findById,
+    assignCustomer,
 };
-

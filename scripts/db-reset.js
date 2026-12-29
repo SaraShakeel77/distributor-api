@@ -1,28 +1,46 @@
 
-const { Pool } = require("pg");
 const fs = require("fs");
 const path = require("path");
-require("dotenv").config();
+const pool = require("../src/config/db");
 
-const pool = new Pool({
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT),
-    database: process.env.DB_NAME,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-});
+const ALLOWED_DATABASE = "distributor_db";
 
 const resetDatabase = async () => {
     let client;
 
     try {
+        // Block production database reset
+        if (process.env.NODE_ENV === "production") {
+            throw new Error(
+                "Database reset is not allowed in production."
+            );
+        }
+
+        // Verify database name before connecting
+        if (process.env.DB_NAME !== ALLOWED_DATABASE) {
+            throw new Error(
+                `Database reset blocked. Only ${ALLOWED_DATABASE} is allowed.`
+            );
+        }
+
         client = await pool.connect();
 
-        console.log("Connected to PostgreSQL.");
+        // Verify actual connected database
+        const result = await client.query(
+            "SELECT current_database() AS database_name"
+        );
+
+        if (result.rows[0].database_name !== ALLOWED_DATABASE) {
+            throw new Error(
+                "Connected to an unexpected database."
+            );
+        }
+
+        console.log("Connected database verified.");
 
         await client.query("BEGIN");
 
-        // Drop all existing public tables
+        // Drop existing public tables
         await client.query(`
             DO $$ DECLARE
                 table_record RECORD;
@@ -43,18 +61,30 @@ const resetDatabase = async () => {
         console.log("Existing tables dropped.");
 
         // Execute schema.sql
-        const schemaPath = path.join(__dirname, "..", "db", "schema.sql");
+        const schemaPath = path.join(
+            __dirname,
+            "..",
+            "db",
+            "schema.sql"
+        );
+
         const schema = fs.readFileSync(schemaPath, "utf8");
 
         await client.query(schema);
 
         console.log("schema.sql executed successfully.");
 
-        // Execute seed.sql only if it exists
-        const seedPath = path.join(__dirname, "..", "db", "seed.sql");
+        // Execute seed.sql if it exists
+        const seedPath = path.join(
+            __dirname,
+            "..",
+            "db",
+            "seed.sql"
+        );
 
         if (fs.existsSync(seedPath)) {
             const seed = fs.readFileSync(seedPath, "utf8");
+
             await client.query(seed);
 
             console.log("seed.sql executed successfully.");
@@ -68,7 +98,14 @@ const resetDatabase = async () => {
 
     } catch (error) {
         if (client) {
-            await client.query("ROLLBACK");
+            try {
+                await client.query("ROLLBACK");
+            } catch (rollbackError) {
+                console.error(
+                    "Rollback failed:",
+                    rollbackError.message
+                );
+            }
         }
 
         console.error("Database reset failed:", error.message);

@@ -10,6 +10,7 @@ const orderQueue = require("../src/queues/orderQueue");
 const customerIds = [];
 const productIds = [];
 const orderIds = [];
+const userIds = [];
 
 const ownerCustomer = {
     name: "Order Test Customer",
@@ -37,10 +38,22 @@ let distributorToken;
 let otherDistributorToken;
 let adminToken;
 
-const createToken = (customerId, role) => {
+const createToken = async (customerId, role) => {
+    const email = `order-${role.toLowerCase()}-${randomUUID()}@example.com`;
+
+    const result = await pool.query(
+        `INSERT INTO users (email, password_hash, role, customer_id)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id`,
+        [email, "test-password-hash", role, customerId]
+    );
+
+    const userId = result.rows[0].id;
+    userIds.push(userId);
+
     return jwt.sign(
         {
-            userId: randomUUID(),
+            userId,
             role,
             customerId,
         },
@@ -71,12 +84,10 @@ const getInventory = async (productId) => {
 };
 
 beforeAll(async () => {
-    // Prevent actual background jobs during API tests
     jest.spyOn(orderQueue, "add").mockResolvedValue({
         id: "mock-order-job",
     });
 
-    // Create test customers
     for (const customer of [ownerCustomer, otherCustomer]) {
         const result = await pool.query(
             `INSERT INTO customers (name, email, company)
@@ -88,7 +99,6 @@ beforeAll(async () => {
         customerIds.push(result.rows[0].id);
     }
 
-    // Create test products and inventory
     for (const fixture of productFixtures) {
         const productResult = await pool.query(
             `INSERT INTO products (sku, name, category, price, status)
@@ -115,9 +125,20 @@ beforeAll(async () => {
         );
     }
 
-    distributorToken = createToken(customerIds[0], "DISTRIBUTOR");
-    otherDistributorToken = createToken(customerIds[1], "DISTRIBUTOR");
-    adminToken = createToken(customerIds[0], "ADMIN");
+    distributorToken = await createToken(
+        customerIds[0],
+        "DISTRIBUTOR"
+    );
+
+    otherDistributorToken = await createToken(
+        customerIds[1],
+        "DISTRIBUTOR"
+    );
+
+    adminToken = await createToken(
+        customerIds[0],
+        "ADMIN"
+    );
 });
 
 afterAll(async () => {
@@ -143,6 +164,13 @@ afterAll(async () => {
             await pool.query(
                 "DELETE FROM products WHERE id = ANY($1::uuid[])",
                 [productIds]
+            );
+        }
+
+        if (userIds.length) {
+            await pool.query(
+                "DELETE FROM users WHERE id = ANY($1::uuid[])",
+                [userIds]
             );
         }
 
@@ -287,4 +315,65 @@ test("ADMIN should also be allowed to create an order", async () => {
 
     recordOrder(response);
     expect(response.body.data.status).toBe("PENDING");
+});
+
+test("Unlinked distributor should not create an order", async () => {
+    const unlinkedUser = await pool.query(
+        `INSERT INTO users (email, password_hash, role, customer_id)
+         VALUES ($1, $2, 'DISTRIBUTOR', NULL)
+         RETURNING id`,
+        [
+            `unlinked-${randomUUID()}@example.com`,
+            "test-password-hash",
+        ]
+    );
+
+    const userId = unlinkedUser.rows[0].id;
+    userIds.push(userId);
+
+    const token = jwt.sign(
+        { userId, role: "DISTRIBUTOR", customerId: null },
+        process.env.JWT_SECRET,
+        { expiresIn: "1h" }
+    );
+
+    const response = await request(app)
+        .post("/api/orders")
+        .set("Authorization", `Bearer ${token}`)
+        .send({
+            items: [
+                { productId: products[0], quantity: 1 },
+            ],
+        });
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("CUSTOMER_NOT_LINKED");
+});
+
+test("Unlinked distributor should not access orders", async () => {
+    const unlinkedUser = await pool.query(
+        `INSERT INTO users (email, password_hash, role, customer_id)
+         VALUES ($1, $2, 'DISTRIBUTOR', NULL)
+         RETURNING id`,
+        [
+            `unlinked-read-${randomUUID()}@example.com`,
+            "test-password-hash",
+        ]
+    );
+
+    const userId = unlinkedUser.rows[0].id;
+    userIds.push(userId);
+
+    const token = jwt.sign(
+        { userId, role: "DISTRIBUTOR", customerId: null },
+        process.env.JWT_SECRET,
+        { expiresIn: "1h" }
+    );
+
+    const response = await request(app)
+        .get("/api/orders")
+        .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("CUSTOMER_NOT_LINKED");
 });

@@ -38,13 +38,28 @@ const create = async (customer) => {
     return mapCustomer(result.rows[0]);
 };
 
-// Get all customers
-const findAll = async () => {
-    const result =  await pool.query(
-        "SELECT * FROM customers ORDER BY created_at DESC"
-    );
+// Get paginated customers
+const findAll = async (limit, offset) => {
+    const query = `
+        SELECT *
+        FROM customers
+        ORDER BY created_at DESC, id DESC
+        LIMIT $1
+        OFFSET $2
+    `;
+
+    const result = await pool.query(query, [limit, offset]);
 
     return result.rows.map(mapCustomer);
+};
+
+// Get total customer count
+const countAll = async () => {
+    const result = await pool.query(
+        "SELECT COUNT(*) AS total FROM customers"
+    );
+
+    return Number(result.rows[0].total);
 };
 
 // Get customer by ID
@@ -119,6 +134,7 @@ const remove = async (id) => {
 module.exports = {
     create,
     findAll,
+    countAll,
     findById,
     findByEmail,
     update,

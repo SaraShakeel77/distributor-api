@@ -18,8 +18,6 @@ const requestWithRetry = async (request) => {
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
-            console.log(`ERP request attempt: ${attempt + 1}`);
-
             return await request();
 
         } catch (error) {
@@ -59,8 +57,6 @@ const requestWithRetry = async (request) => {
             }
 
             const delay = 500 * Math.pow(2, attempt);
-
-            console.log(`Retrying after ${delay}ms...`);
 
             await sleep(delay);
         }

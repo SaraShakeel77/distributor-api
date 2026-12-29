@@ -4,6 +4,15 @@ const errorHandler = (err, req, res, next) => {
         return next(err);
     }
 
+    // Malformed JSON errors
+    if (err.type === "entity.parse.failed") {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid JSON request body",
+            code: "INVALID_JSON",
+        });
+    }
+
     // Database connection errors
     const databaseConnectionErrors = [
         "ECONNREFUSED",
@@ -16,8 +25,6 @@ const errorHandler = (err, req, res, next) => {
     ];
 
     if (databaseConnectionErrors.includes(err.code)) {
-        console.error("Database connection error:", err.message);
-
         return res.status(503).json({
             success: false,
             message: "Database service is currently unavailable",
@@ -27,6 +34,7 @@ const errorHandler = (err, req, res, next) => {
 
     // Client and application errors
     if (
+        err.isOperational &&
         Number.isInteger(err.statusCode) &&
         err.statusCode >= 400 &&
         err.statusCode < 500
@@ -35,6 +43,7 @@ const errorHandler = (err, req, res, next) => {
             success: false,
             message: err.message,
             code: err.code || "APPLICATION_ERROR",
+            ...(err.details ? { details: err.details } : {}),
         });
     }
 
@@ -49,10 +58,6 @@ const errorHandler = (err, req, res, next) => {
             code: err.code || "EXTERNAL_SERVICE_ERROR",
         });
     }
-
-    // Unexpected errors
-    console.error("Unhandled application error:", err.message);
-
     return res.status(500).json({
         success: false,
         message: "Internal Server Error",

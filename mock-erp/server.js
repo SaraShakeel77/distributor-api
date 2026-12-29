@@ -106,6 +106,8 @@ app.get("/external/inventory", async (req, res) => {
 });
 
 // POST ORDERS
+
+// POST ORDERS
 app.post("/external/orders", (req, res) => {
     const order = req.body;
 
@@ -126,7 +128,7 @@ app.post("/external/orders", (req, res) => {
         });
     }
 
-    console.log("New order received from Distributor API:", order);
+    console.log("Order received successfully by Mock ERP");
 
     res.status(201).json({
         success: true,

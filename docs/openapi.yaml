@@ -202,10 +202,11 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
-    put:
+
+    patch:
       tags: [Customers]
-      summary: Update customer
-      description: ADMIN only. The current API validates the full customer schema.
+      summary: Partially update customer
+      description: ADMIN only. Provide at least one customer field to update.
       security:
         - bearerAuth: []
       requestBody:
@@ -213,7 +214,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CustomerInput'
+              $ref: '#/components/schemas/CustomerUpdate'
       responses:
         '200':
           description: Customer updated
@@ -231,6 +232,7 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+
 
     delete:
       tags: [Customers]

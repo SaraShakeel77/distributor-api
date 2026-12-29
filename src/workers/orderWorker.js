@@ -11,12 +11,10 @@ const orderWorker = new Worker(
     async (job) => {
         const { orderId } = job.data;
 
-        console.log("Processing order:", orderId);
-
         const client = await pool.connect();
 
         try {
-            // STEP 1: Fetch Order
+            // Fetch Order
             const order = await orderRepository.getOrderById(
                 client,
                 orderId
@@ -26,10 +24,8 @@ const orderWorker = new Worker(
                 throw new Error(`Order not found: ${orderId}`);
             }
 
-            console.log("Order fetched successfully:", order.id);
-
-            // STEP 2: Notify External ERP
-            const erpResponse = await postWithRetry(
+            // Notify External ERP
+            await postWithRetry(
                 "/external/orders",
                 {
                     orderId: order.id,
@@ -39,21 +35,7 @@ const orderWorker = new Worker(
                 }
             );
 
-            console.log(
-                "ERP notification successful:",
-                erpResponse.data
-            );
-
-            // STEP 3: Confirmation Email (Mock)
-            console.log("========== ORDER CONFIRMATION EMAIL ==========");
-            console.log("To: Customer ID", order.customer_id);
-            console.log("Order ID:", order.id);
-            console.log("Total Amount:", order.total_amount);
-            console.log("Status:", order.status);
-            console.log("Your order has been received successfully.");
-            console.log("==============================================");
-
-            // STEP 4: Audit Logging
+            // Audit Logging
             const auditResult = await client.query(
                 `INSERT INTO audit_logs
                     (entity_type, entity_id, action, actor_id, metadata)
@@ -74,23 +56,8 @@ const orderWorker = new Worker(
                 ]
             );
 
-            if (auditResult.rowCount === 1) {
-                console.log(
-                    "ERP notification audit log created:",
-                    order.id
-                );
-            } else {
-                console.log(
-                    "ERP notification audit log already exists:",
-                    order.id
-                );
-            }
-
         } catch (error) {
-            console.error(
-                "Order processing failed:",
-                error.message
-            );
+            console.error("Order processing failed");
 
             throw error;
 
@@ -106,7 +73,7 @@ const orderWorker = new Worker(
     }
 );
 
-// STEP 5: BullMQ Event Listeners
+// BullMQ Event Listeners
 
 orderWorker.on("completed", (job) => {
     console.log(
@@ -116,13 +83,12 @@ orderWorker.on("completed", (job) => {
 
 orderWorker.on("failed", (job, err) => {
     console.error(
-        `Job ${job?.id} failed:`,
-        err.message
+        `Job ${job?.id} failed`
     );
 });
 
-orderWorker.on("error", (err) => {
-    console.error("Worker error:", err.message);
+orderWorker.on("error", () => {
+    console.error("Worker error occurred");
 });
 
 module.exports = orderWorker;

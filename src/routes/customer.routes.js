@@ -9,7 +9,8 @@ const authorize = require("../middleware/authorize");
 
 const {
     customerSchema,
-    updateCustomerSchema
+    updateCustomerSchema,
+    customerQuerySchema
 } = require("../validators/customer.validator");
 
 router.post(
@@ -24,6 +25,7 @@ router.get(
     "/",
     authenticate,
     authorize("ADMIN"),
+    validate(customerQuerySchema, "query"),
     customerController.getAllCustomers
 );
 
@@ -34,7 +36,7 @@ router.get(
     customerController.getCustomerById
 );
 
-router.put(
+router.patch(
     "/:id",
     authenticate,
     authorize("ADMIN"),

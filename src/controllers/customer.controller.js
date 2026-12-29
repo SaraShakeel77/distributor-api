@@ -16,17 +16,22 @@ const createCustomer = async (req, res, next) => {
 
 const getAllCustomers = async (req, res, next) => {
     try {
-        const customers = await customerService.getAllCustomers();
+        const { page = 1, limit = 10 } = req.validated.query;
+
+        const result = await customerService.getAllCustomers(
+            page,
+            limit
+        );
 
         return res.status(200).json({
             success: true,
-            data: customers,
+            data: result.customers,
+            pagination: result.pagination,
         });
     } catch (error) {
         next(error);
     }
 };
-
 const getCustomerById = async (req, res, next) => {
     try {
         const customer = await customerService.getCustomerById(req.params.id);

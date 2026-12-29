@@ -1,36 +1,56 @@
 
 const jwt = require("jsonwebtoken");
 
-const authenticate = (req, res, next) => {
+const userRepository = require("../repositories/user.repository");
+
+const authenticate = async (req, res, next) => {
     try {
-        
         const authHeader = req.headers.authorization;
 
-        
         if (!authHeader || !authHeader.startsWith("Bearer ")) {
             return res.status(401).json({
                 success: false,
-                message: "Authentication token is required"
+                message: "Authentication token is required",
             });
         }
 
-        
-        const token = authHeader.split(" ")[1];
+        const token = authHeader.slice(7).trim();
 
-        
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        
-        req.user = decoded;
+        // Fetch the latest user details from database
+        const user = await userRepository.findById(decoded.userId);
 
-        // 6. Move to next middleware
-        next();
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                message: "User account not found",
+            });
+        }
+
+        // Always use current database values
+        req.user = {
+            userId: user.id,
+            id: user.id,
+            email: user.email,
+            role: user.role,
+            customerId: user.customer_id,
+        };
+
+        return next();
 
     } catch (error) {
-        return res.status(401).json({
-            success: false,
-            message: "Invalid or expired token"
-        });
+        if (
+            error.name === "JsonWebTokenError" ||
+            error.name === "TokenExpiredError"
+        ) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid or expired token",
+            });
+        }
+
+        return next(error);
     }
 };
 

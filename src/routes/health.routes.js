@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 
@@ -19,10 +20,6 @@ router.get("/health", async (req, res) => {
             },
         });
     }
-});
-
-router.get("/test-async-error", async (req, res) => {
-    throw new Error("Something went wrong in async route");
 });
 
 module.exports = router;

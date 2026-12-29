@@ -17,6 +17,7 @@ const openApiDocument = YAML.parse(
 
 // Routes
 const healthRoutes = require("./routes/health.routes");
+const userRoutes = require("./routes/user.routes");
 const customerRoutes = require("./routes/customer.routes");
 const productRoutes = require("./routes/product.routes");
 const authRoutes = require("./routes/auth.routes");
@@ -33,6 +34,7 @@ app.use(requestLogger);
 
 // API routes
 app.use(healthRoutes);
+app.use("/api/users", userRoutes);
 app.use("/api/customers", customerRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/auth", authRoutes);

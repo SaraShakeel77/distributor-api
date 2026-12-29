@@ -1,21 +1,18 @@
 
-
-
 CREATE TABLE IF NOT EXISTS customers (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(100) NOT NULL,
     email VARCHAR(255) NOT NULL,
     phone VARCHAR(20),
     company VARCHAR(150) NOT NULL,
-    status VARCHAR(10) NOT NULL DEFAULT 'ACTIVE',
+    status VARCHAR(10) NOT NULL DEFAULT 'ACTIVE'
+        CHECK (status IN ('ACTIVE', 'INACTIVE')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS customers_email_unique
 ON customers (LOWER(email));
-
-
 
 
 CREATE TABLE IF NOT EXISTS products (
@@ -25,14 +22,14 @@ CREATE TABLE IF NOT EXISTS products (
     description TEXT,
     category VARCHAR(100),
     price NUMERIC(12, 2) NOT NULL,
-    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
+        CHECK (status IN ('ACTIVE', 'INACTIVE')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
     CONSTRAINT products_price_positive
     CHECK (price >= 0)
 );
-
 
 
 CREATE TABLE IF NOT EXISTS inventory (
@@ -77,9 +74,6 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 
-
-
-
 CREATE INDEX IF NOT EXISTS products_category_idx
 ON products(category);
 
@@ -91,9 +85,6 @@ ON inventory(product_id);
 
 CREATE INDEX IF NOT EXISTS inventory_warehouse_idx
 ON inventory(warehouse);
-
-
-
 
 
 CREATE TABLE IF NOT EXISTS orders (
@@ -150,7 +141,6 @@ ON order_items(order_id);
 
 CREATE INDEX IF NOT EXISTS order_items_product_id_idx
 ON order_items(product_id);
-
 
 
 CREATE TABLE IF NOT EXISTS sync_runs (

@@ -1,3 +1,4 @@
+
 const request = require("supertest");
 const app = require("../src/app");
 
@@ -11,7 +12,7 @@ afterAll(async () => {
     ]);
 });
 
-test("Customer API should handle create, read, validation and duplicate email", async () => {
+test("Customer API should handle create, read, update, validation and duplicate email", async () => {
     // Step 1: Admin login
     const loginResponse = await request(app)
         .post("/api/auth/login")
@@ -71,7 +72,19 @@ test("Customer API should handle create, read, validation and duplicate email", 
         expect(getResponse.status).toBe(200);
         expect(getResponse.body.data.email).toBe(email);
 
-        // Step 5: Invalid customer data
+        // Step 5: Partially update customer
+        const updateResponse = await request(app)
+            .patch(`/api/customers/${customerId}`)
+            .set("Authorization", `Bearer ${token}`)
+            .send({
+                name: "Updated Test Customer",
+            });
+
+        expect(updateResponse.status).toBe(200);
+        expect(updateResponse.body.data.name).toBe("Updated Test Customer");
+        expect(updateResponse.body.data.email).toBe(email);
+
+        // Step 6: Invalid customer data
         const invalidResponse = await request(app)
             .post("/api/customers")
             .set("Authorization", `Bearer ${token}`)
@@ -83,7 +96,7 @@ test("Customer API should handle create, read, validation and duplicate email", 
         expect(invalidResponse.status).toBe(400);
         expect(invalidResponse.body.message).toBe("Validation failed");
 
-        // Step 6: Duplicate email
+        // Step 7: Duplicate email
         const duplicateResponse = await request(app)
             .post("/api/customers")
             .set("Authorization", `Bearer ${token}`)
