@@ -1,6 +1,11 @@
 
 const { z } = require("zod");
 
+// Product ID params validation
+const productIdParamsSchema = z.object({
+    id: z.uuid(),
+}).strict();
+
 // GET products query validation
 const productQuerySchema = z.object({
     category: z.string()
@@ -55,6 +60,7 @@ const updateInventorySchema = z.object({
 );
 
 module.exports = {
+    productIdParamsSchema,
     productQuerySchema,
     createProductSchema,
     updateProductSchema,

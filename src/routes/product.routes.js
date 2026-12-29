@@ -9,6 +9,7 @@ const authenticate = require("../middleware/authenticate");
 const authorize = require("../middleware/authorize");
 
 const {
+    productIdParamsSchema,
     productQuerySchema,
     createProductSchema,
     updateProductSchema,
@@ -31,6 +32,7 @@ router.get(
     "/:id/inventory",
     authenticate,
     authorize("ADMIN", "DISTRIBUTOR"),
+    validate(productIdParamsSchema, "params"),
     productController.getProductInventory
 );
 
@@ -40,6 +42,7 @@ router.put(
     "/:id/inventory",
     authenticate,
     authorize("ADMIN"),
+    validate(productIdParamsSchema, "params"),
     validate(updateInventorySchema),
     productController.updateProductInventory
 );
@@ -60,6 +63,7 @@ router.put(
     "/:id",
     authenticate,
     authorize("ADMIN"),
+    validate(productIdParamsSchema, "params"),
     validate(updateProductSchema),
     productController.updateProduct
 );
@@ -70,6 +74,7 @@ router.get(
     "/:id",
     authenticate,
     authorize("ADMIN", "DISTRIBUTOR"),
+    validate(productIdParamsSchema, "params"),
     productController.getProductById
 );
 
