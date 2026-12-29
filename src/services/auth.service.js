@@ -5,6 +5,13 @@ const jwt = require("jsonwebtoken");
 const userRepository = require("../repositories/user.repository");
 const AppError = require("../Errors/AppError");
 
+// Generate a dummy bcrypt hash once when the application starts.
+// It is used when an email does not exist.
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync(
+    "dummy-password-not-used",
+    12
+);
+
 // Register a new user
 const register = async (userData) => {
     const { email, password } = userData;
@@ -43,22 +50,30 @@ const register = async (userData) => {
 
 // Login an existing user
 const login = async (email, password) => {
-    const user = await userRepository.findByEmail(email);
 
-    if (!user) {
+    // Validate password as an additional safety check
+    if (typeof password !== "string" || password.length === 0) {
         throw new AppError(
-            "Invalid email or password",
-            401,
-            "INVALID_CREDENTIALS"
+            "Password is required",
+            400,
+            "VALIDATION_ERROR"
         );
     }
 
+    const user = await userRepository.findByEmail(email);
+
+    // Use the real password hash if user exists,
+    // otherwise use a dummy hash to reduce timing differences.
+    const passwordHash = user
+        ? user.password_hash
+        : DUMMY_PASSWORD_HASH;
+
     const isPasswordValid = await bcrypt.compare(
         password,
-        user.password_hash
+        passwordHash
     );
 
-    if (!isPasswordValid) {
+    if (!user || !isPasswordValid) {
         throw new AppError(
             "Invalid email or password",
             401,

@@ -51,10 +51,12 @@ test("POST /api/auth/register should create a distributor", async () => {
 });
 
 test("Public registration should reject a client-supplied customerId", async () => {
+    const unauthorizedEmail = `unauthorized-${Date.now()}@example.com`;
+
     const response = await request(app)
         .post("/api/auth/register")
         .send({
-            email: `unauthorized-${Date.now()}@example.com`,
+            email: unauthorizedEmail,
             password,
             customerId: "550e8400-e29b-41d4-a716-446655440000",
         });
@@ -63,9 +65,7 @@ test("Public registration should reject a client-supplied customerId", async () 
     expect(response.body.success).toBe(false);
     expect(response.body.code).toBe("VALIDATION_ERROR");
 
-    const user = await userRepository.findByEmail(
-        response.body.data?.email
-    );
+    const user = await userRepository.findByEmail(unauthorizedEmail);
 
     expect(user).toBeFalsy();
 });
@@ -81,6 +81,16 @@ test("POST /api/auth/login should return a JWT token", async () => {
 
     expect(accessToken).toBeTruthy();
     expect(response.body.data.user.role).toBe("DISTRIBUTOR");
+});
+
+test("Login should reject a missing password with 400", async () => {
+    const response = await request(app)
+        .post("/api/auth/login")
+        .send({ email });
+
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+    expect(response.body.code).toBe("VALIDATION_ERROR");
 });
 
 test("Login should return the same error for invalid credentials", async () => {
@@ -104,6 +114,34 @@ test("Login should return the same error for invalid credentials", async () => {
     expect(wrongPassword.body.message).toBeTruthy();
     expect(wrongPassword.body.message)
         .toBe(unknownEmail.body.message);
+
+    expect(wrongPassword.body.code)
+        .toBe("INVALID_CREDENTIALS");
+
+    expect(unknownEmail.body.code)
+        .toBe("INVALID_CREDENTIALS");
+});
+
+test("Login should compare password against a dummy hash for an unknown email", async () => {
+    const compareSpy = jest.spyOn(bcrypt, "compare");
+
+    try {
+        const response = await request(app)
+            .post("/api/auth/login")
+            .send({
+                email: "another-unknown-user@example.com",
+                password,
+            });
+
+        expect(response.status).toBe(401);
+
+        expect(compareSpy).toHaveBeenCalledWith(
+            password,
+            expect.stringMatching(/^\$2[aby]\$12\$/)
+        );
+    } finally {
+        compareSpy.mockRestore();
+    }
 });
 
 test("GET /api/auth/me should return the authenticated user", async () => {

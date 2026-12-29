@@ -1,32 +1,44 @@
+
 const express = require("express");
 const router = express.Router();
 
 const authController = require("../controllers/auth.controller");
-const authenticate = require("../middleware/authenticate");
 const validate = require("../middleware/validate");
+const authenticate = require("../middleware/authenticate");
 
 const {
     registerSchema,
-    loginSchema
+    loginSchema,
 } = require("../validators/auth.validator");
 
+const {
+    registerLimiter,
+    loginIpLimiter,
+    loginEmailLimiter,
+} = require("../middleware/authRateLimiter");
+
+// Public registration route
 router.post(
     "/register",
+    registerLimiter,
     validate(registerSchema),
     authController.register
 );
 
+// Public login route
 router.post(
     "/login",
+    loginIpLimiter,
+    loginEmailLimiter,
     validate(loginSchema),
     authController.login
 );
 
-router.get("/me", authenticate, (req, res) => {
-    return res.status(200).json({
-        success: true,
-        data: req.user
-    });
-});
+// Protected current-user route
+router.get(
+    "/me",
+    authenticate,
+    authController.getMe
+);
 
 module.exports = router;
