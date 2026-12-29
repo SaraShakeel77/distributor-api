@@ -67,7 +67,7 @@ const findAll = async ({ category, status, page = 1, limit = 20 }) => {
         SELECT *
         FROM products
         ${whereClause}
-        ORDER BY created_at DESC
+        ORDER BY created_at DESC, id DESC
         LIMIT $${values.length + 1}
         OFFSET $${values.length + 2}
     `;

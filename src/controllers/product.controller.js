@@ -4,18 +4,22 @@ const productService = require("../services/product.service");
 // GET all products
 const getAllProducts = async (req, res, next) => {
     try {
-        const { category, status, page = 1, limit = 20 } = req.query;
+        const { category, status, page, limit } = req.validated.query;
 
         const filters = {
             category,
             status,
-            page: Number(page),
-            limit: Number(limit),
+            page,
+            limit,
         };
 
         const result = await productService.getAllProducts(filters);
 
-        res.status(200).json(result);
+        res.status(200).json({
+            success: true,
+            data: result.data,
+            pagination: result.pagination,
+        });
     } catch (error) {
         next(error);
     }
