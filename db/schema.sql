@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS products (
     CONSTRAINT products_price_positive
     CHECK (price >= 0)
 );
+
 CREATE TABLE IF NOT EXISTS product_price_history (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     product_id UUID NOT NULL
@@ -42,16 +43,12 @@ CREATE TABLE IF NOT EXISTS product_price_history (
 
 CREATE TABLE IF NOT EXISTS inventory (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-
     product_id UUID NOT NULL
         REFERENCES products(id) ON DELETE CASCADE,
-
     warehouse VARCHAR(150) NOT NULL,
-
     on_hand_quantity INTEGER NOT NULL DEFAULT 0,
     available_quantity INTEGER NOT NULL DEFAULT 0,
     reserved_quantity INTEGER NOT NULL DEFAULT 0,
-
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
     CONSTRAINT inventory_on_hand_nonnegative
@@ -70,20 +67,15 @@ CREATE TABLE IF NOT EXISTS inventory (
         UNIQUE (product_id, warehouse)
 );
 
+
 CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-
     email VARCHAR(255) NOT NULL UNIQUE,
-
     password_hash TEXT NOT NULL,
-
     role VARCHAR(20) NOT NULL
-    CHECK (role IN ('ADMIN', 'DISTRIBUTOR')),
-
+        CHECK (role IN ('ADMIN', 'DISTRIBUTOR')),
     customer_id UUID REFERENCES customers(id),
-
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -105,42 +97,49 @@ CREATE TABLE IF NOT EXISTS orders (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
     customer_id UUID NOT NULL
-    REFERENCES customers(id),
+        REFERENCES customers(id),
 
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING'
-    CHECK (status IN (
-        'PENDING',
-        'CONFIRMED',
-        'SHIPPED',
-        'DELIVERED',
-        'CANCELLED'
-    )),
+        CHECK (status IN (
+            'PENDING',
+            'CONFIRMED',
+            'SHIPPED',
+            'DELIVERED',
+            'CANCELLED'
+        )),
 
     total_amount NUMERIC(14, 2) NOT NULL
-    CHECK (total_amount >= 0),
+        CHECK (total_amount >= 0),
+
+    idempotency_key VARCHAR(255),
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 
+CREATE UNIQUE INDEX IF NOT EXISTS orders_customer_id_idempotency_key_idx
+ON orders (customer_id, idempotency_key)
+WHERE idempotency_key IS NOT NULL;
+
+
 CREATE TABLE IF NOT EXISTS order_items (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
     order_id UUID NOT NULL
-    REFERENCES orders(id) ON DELETE CASCADE,
+        REFERENCES orders(id) ON DELETE CASCADE,
 
     product_id UUID NOT NULL
-    REFERENCES products(id),
+        REFERENCES products(id),
 
     quantity INTEGER NOT NULL
-    CHECK (quantity > 0),
+        CHECK (quantity > 0),
 
     unit_price NUMERIC(12, 2) NOT NULL
-    CHECK (unit_price >= 0),
+        CHECK (unit_price >= 0),
 
     total_price NUMERIC(14, 2) NOT NULL
-    CHECK (total_price >= 0)
+        CHECK (total_price >= 0)
 );
 
 
@@ -161,17 +160,18 @@ CREATE TABLE IF NOT EXISTS order_item_inventory (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
     order_item_id UUID NOT NULL
-    REFERENCES order_items(id) ON DELETE CASCADE,
+        REFERENCES order_items(id) ON DELETE CASCADE,
 
     inventory_id UUID NOT NULL
-    REFERENCES inventory(id),
+        REFERENCES inventory(id),
 
     quantity INTEGER NOT NULL
-    CHECK (quantity > 0),
+        CHECK (quantity > 0),
 
     CONSTRAINT order_item_inventory_unique
-    UNIQUE (order_item_id, inventory_id)
+        UNIQUE (order_item_id, inventory_id)
 );
+
 
 CREATE TABLE IF NOT EXISTS sync_runs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -198,27 +198,57 @@ CREATE TABLE IF NOT EXISTS sync_runs (
     completed_at TIMESTAMPTZ
 );
 
+
 CREATE UNIQUE INDEX IF NOT EXISTS sync_runs_active_type_unique
 ON sync_runs(type)
 WHERE status IN ('QUEUED', 'RUNNING');
+
+
 CREATE TABLE IF NOT EXISTS audit_logs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
     entity_type VARCHAR(50) NOT NULL,
-
     entity_id UUID NOT NULL,
-
     action VARCHAR(100) NOT NULL,
-
     actor_id UUID,
-
     metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
     CONSTRAINT audit_logs_entity_action_unique
-    UNIQUE (entity_type, entity_id, action)
+        UNIQUE (entity_type, entity_id, action)
 );
+
 
 CREATE INDEX IF NOT EXISTS audit_logs_entity_id_idx
 ON audit_logs(entity_id);
+
+
+CREATE TABLE IF NOT EXISTS order_outbox (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    order_id UUID NOT NULL
+        REFERENCES orders(id) ON DELETE CASCADE,
+
+    event_type VARCHAR(100) NOT NULL DEFAULT 'ORDER_CREATED',
+
+    payload JSONB NOT NULL,
+
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING'
+        CHECK (status IN ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED')),
+
+    attempts INTEGER NOT NULL DEFAULT 0
+        CHECK (attempts >= 0),
+
+    last_error TEXT,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+    CONSTRAINT order_outbox_order_event_unique
+        UNIQUE (order_id, event_type)
+);
+
+
+CREATE INDEX IF NOT EXISTS order_outbox_pending_idx
+ON order_outbox(status, created_at)
+WHERE status = 'PENDING';

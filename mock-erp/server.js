@@ -9,6 +9,9 @@ const PORT = process.env.PORT || 5001;
 
 app.use(express.json());
 
+// In-memory store for mock ERP idempotency
+const processedOrders = new Map();
+
 app.get("/", (req, res) => {
     res.json({
         success: true,
@@ -35,7 +38,6 @@ const products = [
         MATKL: "BEV",
         NETPR: "4.50",
     },
-    // Intentionally invalid record
     {
         MATNR: "1000237",
         MAKTX: "Invalid Juice",
@@ -105,11 +107,24 @@ app.get("/external/inventory", async (req, res) => {
     });
 });
 
-// POST ORDERS
-
-// POST ORDERS
+// POST ORDERS WITH IDEMPOTENCY
 app.post("/external/orders", (req, res) => {
     const order = req.body;
+    const idempotencyKey = req.get("Idempotency-Key");
+
+    if (!idempotencyKey) {
+        return res.status(400).json({
+            success: false,
+            message: "Idempotency-Key header is required",
+        });
+    }
+
+    if (!order.orderId || idempotencyKey !== String(order.orderId)) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid order idempotency key",
+        });
+    }
 
     // Temporary ERP failure simulation
     if (process.env.ERP_FORCE_FAILURE === "true") {
@@ -121,20 +136,27 @@ app.post("/external/orders", (req, res) => {
         });
     }
 
-    if (!order.orderId) {
-        return res.status(400).json({
-            success: false,
-            message: "Order ID is required",
+    // Return the original result for duplicate requests
+    if (processedOrders.has(idempotencyKey)) {
+        console.log(`Duplicate order request ignored: ${idempotencyKey}`);
+
+        return res.status(200).json({
+            ...processedOrders.get(idempotencyKey),
+            duplicate: true,
         });
     }
 
-    console.log("Order received successfully by Mock ERP");
-
-    res.status(201).json({
+    const response = {
         success: true,
         message: "Order received successfully by ERP",
         orderId: order.orderId,
-    });
+    };
+
+    processedOrders.set(idempotencyKey, response);
+
+    console.log(`Order received successfully: ${order.orderId}`);
+
+    return res.status(201).json(response);
 });
 
 app.listen(PORT, () => {

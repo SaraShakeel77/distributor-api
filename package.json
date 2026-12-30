@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "worker": "node -e \"require('./src/workers/orderWorker'); require('./src/workers/erpSyncWorker');\"",
+    "worker": "node -e \"require('./src/workers/orderWorker'); require('./src/workers/erpSyncWorker'); require('./src/workers/outboxDispatcher').start();\"",
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "node --env-file=.env.test ./node_modules/jest/bin/jest.js --runInBand",

@@ -4,7 +4,6 @@ const withTransaction = require("../utils/transaction");
 
 const orderRepository = require("../repositories/order.repository");
 const inventoryRepository = require("../repositories/inventory.repository");
-const orderQueue = require("../queues/orderQueue");
 const AppError = require("../Errors/AppError");
 
 const ensureCustomerLinked = (user) => {
@@ -31,6 +30,22 @@ const toCents = (price) => {
 
     const [whole, fraction = ""] = value.split(".");
     return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+};
+
+// Create an outbox event inside the order transaction
+const createOrderOutboxEvent = async (client, orderId) => {
+    await client.query(
+        `INSERT INTO order_outbox
+            (order_id, event_type, payload)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (order_id, event_type)
+         DO NOTHING`,
+        [
+            orderId,
+            "ORDER_CREATED",
+            JSON.stringify({ orderId }),
+        ]
+    );
 };
 
 // CREATE ORDER
@@ -95,12 +110,18 @@ const createOrder = async (customerId, items, idempotencyKey) => {
             );
 
         if (existingOrder) {
-            return {
-                ...existingOrder,
-                items: (await orderRepository.getOrderById(
+            // Ensure an outbox event exists for this order
+            await createOrderOutboxEvent(client, existingOrder.id);
+
+            const existingOrderDetails =
+                await orderRepository.getOrderById(
                     client,
                     existingOrder.id
-                )).items
+                );
+
+            return {
+                ...existingOrder,
+                items: existingOrderDetails.items,
             };
         }
 
@@ -119,7 +140,8 @@ const createOrder = async (customerId, items, idempotencyKey) => {
 
         // Sort product IDs to ensure consistent locking order
         for (const [productId, quantity] of [...quantities.entries()].sort(
-            ([productIdA], [productIdB]) => productIdA.localeCompare(productIdB)
+            ([productIdA], [productIdB]) =>
+                productIdA.localeCompare(productIdB)
         )) {
             const product = await orderRepository.getProductById(
                 client,
@@ -151,7 +173,7 @@ const createOrder = async (customerId, items, idempotencyKey) => {
                 product_id: productId,
                 quantity,
                 unit_price: (unitPriceCents / 100).toFixed(2),
-                total_price: (totalPriceCents / 100).toFixed(2)
+                total_price: (totalPriceCents / 100).toFixed(2),
             });
         }
 
@@ -206,22 +228,14 @@ const createOrder = async (customerId, items, idempotencyKey) => {
             }
         }
 
+        // Save the ERP event in the same transaction as the order
+        await createOrderOutboxEvent(client, newOrder.id);
+
         return {
             ...newOrder,
-            items: orderItems
+            items: orderItems,
         };
     });
-
-    // Queue only after the transaction commits
-    await orderQueue.add(
-        "process-order",
-        { orderId: order.id },
-        {
-            jobId: String(order.id),
-            attempts: 3,
-            backoff: { type: "exponential", delay: 1000 }
-        }
-    );
 
     return order;
 };
@@ -286,7 +300,7 @@ const allowedTransitions = {
     CONFIRMED: ["SHIPPED", "CANCELLED"],
     SHIPPED: ["DELIVERED"],
     DELIVERED: [],
-    CANCELLED: []
+    CANCELLED: [],
 };
 
 // UPDATE ORDER STATUS
@@ -369,5 +383,5 @@ module.exports = {
     createOrder,
     getOrders,
     getOrderById,
-    updateOrderStatus
+    updateOrderStatus,
 };
