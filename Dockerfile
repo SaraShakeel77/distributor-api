@@ -6,9 +6,13 @@ COPY package*.json ./
 
 RUN npm ci --omit=dev
 
-COPY . .
+COPY --chown=node:node . .
+
+RUN chown -R node:node /app
 
 ENV NODE_ENV=production
+
+USER node
 
 EXPOSE 5000
 

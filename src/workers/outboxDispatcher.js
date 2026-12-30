@@ -126,4 +126,5 @@ const stop = () => {
 module.exports = {
     start,
     stop,
+    dispatchOutboxEvents,
 };

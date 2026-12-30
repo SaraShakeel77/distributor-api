@@ -42,11 +42,16 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/sync", erpSyncRoutes);
 
 // Swagger documentation
-app.use(
-    "/docs",
-    swaggerUi.serve,
-    swaggerUi.setup(openApiDocument)
-);
+if (
+    process.env.NODE_ENV !== "production" ||
+    process.env.ENABLE_API_DOCS === "true"
+) {
+    app.use(
+        "/docs",
+        swaggerUi.serve,
+        swaggerUi.setup(openApiDocument)
+    );
+}
 
 // Error handling
 app.use(notfound);

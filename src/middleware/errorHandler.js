@@ -1,16 +1,46 @@
-
 const errorHandler = (err, req, res, next) => {
     if (res.headersSent) {
         return next(err);
     }
 
-    // Malformed JSON errors
+    // Malformed JSON
     if (err.type === "entity.parse.failed") {
         return res.status(400).json({
             success: false,
             message: "Invalid JSON request body",
             code: "INVALID_JSON",
         });
+    }
+
+    // PostgreSQL errors
+    switch (err.code) {
+        case "23505": // Duplicate key
+            return res.status(409).json({
+                success: false,
+                message: "A record with this value already exists",
+                code: "DUPLICATE_RESOURCE",
+            });
+
+        case "22P02": // Invalid UUID or data format
+            return res.status(400).json({
+                success: false,
+                message: "Invalid identifier or data format",
+                code: "INVALID_IDENTIFIER",
+            });
+
+        case "23503": // Foreign key violation
+            return res.status(409).json({
+                success: false,
+                message: "Operation conflicts with an existing relationship",
+                code: "FOREIGN_KEY_CONFLICT",
+            });
+
+        case "40P01": // Deadlock detected
+            return res.status(503).json({
+                success: false,
+                message: "Database deadlock detected. Please retry the operation.",
+                code: "DATABASE_DEADLOCK",
+            });
     }
 
     // Database connection errors
@@ -32,7 +62,7 @@ const errorHandler = (err, req, res, next) => {
         });
     }
 
-    // Client and application errors
+    // Operational client errors
     if (
         err.isOperational &&
         Number.isInteger(err.statusCode) &&
@@ -59,7 +89,6 @@ const errorHandler = (err, req, res, next) => {
         });
     }
 
-    // Log unexpected errors for debugging
     console.error("Unhandled application error:", err);
 
     return res.status(500).json({

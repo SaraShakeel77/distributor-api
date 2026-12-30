@@ -1,4 +1,4 @@
-type: collection.insomnia.rest/5.0
+﻿type: collection.insomnia.rest/5.0
 schema_version: "5.1"
 name: Distributor API testing
 meta:
@@ -22,14 +22,14 @@ collection:
       text: |-
         {
           "email": "admin@example.com",
-          "password": "StrongAdminPassword123"
+          "password": "{{ _.admin_password }}"
         }
     headers:
       - name: Content-Type
         value: application/json
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTQ4NDcsImV4cCI6MTc5NjYxODQ0N30.dGvtVdI536OywKqyve-bNSqeFx8yAK7zkYByWep3MNc
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -68,7 +68,7 @@ collection:
     method: GET
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTQ4NDcsImV4cCI6MTc5NjYxODQ0N30.dGvtVdI536OywKqyve-bNSqeFx8yAK7zkYByWep3MNc
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -89,7 +89,7 @@ collection:
     method: GET
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTQ4NDcsImV4cCI6MTc5NjYxODQ0N30.dGvtVdI536OywKqyve-bNSqeFx8yAK7zkYByWep3MNc
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -110,7 +110,7 @@ collection:
     method: GET
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTQ4NDcsImV4cCI6MTc5NjYxODQ0N30.dGvtVdI536OywKqyve-bNSqeFx8yAK7zkYByWep3MNc
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -131,7 +131,7 @@ collection:
     method: GET
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTU0MjYsImV4cCI6MTc5NjYxOTAyNn0.Fh4PHgavwEj96oL0vhYP_TD68teaRvBR9TUfu0l7qbc
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -178,7 +178,7 @@ collection:
         value: application/json
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTU0MjYsImV4cCI6MTc5NjYxOTAyNn0.Fh4PHgavwEj96oL0vhYP_TD68teaRvBR9TUfu0l7qbc
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -274,7 +274,7 @@ collection:
         value: application/json
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTU0MjYsImV4cCI6MTc5NjYxOTAyNn0.Fh4PHgavwEj96oL0vhYP_TD68teaRvBR9TUfu0l7qbc
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -301,7 +301,7 @@ collection:
         value: application/json
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTY0MTQsImV4cCI6MTc5NjYyMDAxNH0.yatQZUVHh1Y1iHjCSqrCytzLquFF5h817Wg6efHcsIY
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -334,7 +334,7 @@ collection:
         value: application/json
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTY1ODQsImV4cCI6MTc5NjYyMDE4NH0.hTPc4wdSeLMGEEPNCvM7bOpixz7iopMFzaFdoSdee4A
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -367,7 +367,7 @@ collection:
         value: application/json
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTY2NjMsImV4cCI6MTc5NjYyMDI2M30.QveCEwXNg2iPateftzf3Dt7tJX6eXlPEgzbKaGycjjk
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -388,7 +388,7 @@ collection:
     method: GET
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTY4MTIsImV4cCI6MTc5NjYyMDQxMn0.bYb968LqelUUPTLSGJsTDGEdN7xWoH9JrV1Ec4j3ssE
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -421,7 +421,7 @@ collection:
         value: application/json
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTcwNjksImV4cCI6MTc5NjYyMDY2OX0.77tgfj5YIcCTXjs9MriFRdlinws9bJaSLpeLAropqv8
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -442,7 +442,7 @@ collection:
     method: DELETE
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTcyODUsImV4cCI6MTc5NjYyMDg4NX0.eo3_oYE7oY313Ren3cY4jGQsevfT6ioLdsPNqGU1Jbs
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -481,7 +481,7 @@ collection:
     method: GET
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1NzQ4ZDNkYi05Y2I0LTQwMDYtYWQzZS02OTdmYjVkYjU0YTciLCJyb2xlIjoiRElTVFJJQlVUT1IiLCJjdXN0b21lcklkIjoiY2ZjNzY5ZGItZjU2ZC00ODk4LWE0MzUtYTE4NmE1NGUwZDkwIiwiaWF0IjoxNzk2NjE3NTk3LCJleHAiOjE3OTY2MjExOTd9.o6Oc5y2YRLybGokMKVrwN4reCrSOUQUfMYni-mMtXSo
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -502,7 +502,7 @@ collection:
     method: GET
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1NzQ4ZDNkYi05Y2I0LTQwMDYtYWQzZS02OTdmYjVkYjU0YTciLCJyb2xlIjoiRElTVFJJQlVUT1IiLCJjdXN0b21lcklkIjoiY2ZjNzY5ZGItZjU2ZC00ODk4LWE0MzUtYTE4NmE1NGUwZDkwIiwiaWF0IjoxNzk2NjE3NTk3LCJleHAiOjE3OTY2MjExOTd9.o6Oc5y2YRLybGokMKVrwN4reCrSOUQUfMYni-mMtXSo
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -533,7 +533,7 @@ collection:
         value: application/json
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTc3NjMsImV4cCI6MTc5NjYyMTM2M30.bZykFKWbYryqEnEYuqmolGL7yUXsYrr6jHVTTvcN_RA
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -563,7 +563,7 @@ collection:
         value: application/json
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTgwMzMsImV4cCI6MTc5NjYyMTYzM30.vtbVGzrPdzkZ747dqkew63jVVYr8xdbEUtmtywFKTW0
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -590,7 +590,7 @@ collection:
         value: application/json
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTgwMzMsImV4cCI6MTc5NjYyMTYzM30.vtbVGzrPdzkZ747dqkew63jVVYr8xdbEUtmtywFKTW0
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -620,7 +620,7 @@ collection:
         value: application/json
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTgwMzMsImV4cCI6MTc5NjYyMTYzM30.vtbVGzrPdzkZ747dqkew63jVVYr8xdbEUtmtywFKTW0
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
@@ -641,7 +641,7 @@ collection:
     method: GET
     authentication:
       type: bearer
-      token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1ZjYxMDVkMy00NWZmLTRiYTMtODA4Ni0yY2QzZTU1ZjdlZjIiLCJyb2xlIjoiQURNSU4iLCJjdXN0b21lcklkIjpudWxsLCJpYXQiOjE3OTY2MTg0MjcsImV4cCI6MTc5NjYyMjAyN30.cljf1eGuG1MwVdyRyu4gCLwgduoqAnHbh0yTMfez_Pw
+      token: "{{ _.access_token }}"
     settings:
       renderRequestBody: true
       encodeUrl: true
